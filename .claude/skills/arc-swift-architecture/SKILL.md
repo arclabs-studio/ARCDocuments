@@ -2,7 +2,7 @@
 name: arc-swift-architecture
 description: |
   Swift architecture patterns covering Clean Architecture (Presentation,
-  Domain, Data layers), MVVM+Coordinator with ARCNavigation Router, SOLID
+  Domain, Data layers), MVVM+C with native SwiftUI navigation, SOLID
   principles, Protocol-Oriented Design, and dependency injection. Use when
   "designing a feature", "setting up layers", "implementing MVVM+C",
   "creating Use Cases", "reviewing architecture", or "resolving dependency
@@ -65,40 +65,53 @@ Sources/
     └── Models/                # DTOs, API responses
 ```
 
-### MVVM+C Pattern with ARCNavigation
+### MVVM+C Pattern
+
+New apps use native SwiftUI navigation. Existing apps keep ARCNavigation and do not migrate. A new app with very complex navigation may adopt ARCNavigation when that is agreed with the user at planning time. Both paths: `Architecture/mvvm-c.md`.
 
 ```swift
-// Route Definition (enum-based, type-safe)
-enum AppRoute: Route {
-    case home
-    case profile(userID: String)
+// A route is a Hashable value. It builds no views.
+enum AppRoute: Hashable {
+    case profile(userID: User.ID)
     case settings
-
-    @ViewBuilder
-    func view() -> some View {
-        switch self {
-        case .home: HomeView()
-        case .profile(let userID): ProfileView(userID: userID)
-        case .settings: SettingsView()
-        }
-    }
 }
 
-// View (Presentation Layer - pure presentation)
+// The view that owns the NavigationStack maps routes to destinations.
 struct UserListView: View {
-    @Environment(Router<AppRoute>.self) private var router
-    @State var viewModel: UserListViewModel
+    let dependencies: AppDependencies
+    @State private var viewModel: UserListViewModel
+
+    init(dependencies: AppDependencies) {
+        self.dependencies = dependencies
+        _viewModel = State(initialValue: UserListViewModel(getUsersUseCase: dependencies.getUsersUseCase))
+    }
 
     var body: some View {
-        List(viewModel.users) { user in
-            Button(user.name) {
-                router.navigate(to: .profile(userID: user.id))
+        NavigationStack {
+            List(viewModel.users) { user in
+                NavigationLink(user.name, value: AppRoute.profile(userID: user.id))
             }
+            .navigationDestination(for: AppRoute.self) { route in
+                switch route {
+                case let .profile(userID):
+                    ProfileView(userID: userID, dependencies: dependencies)
+                case .settings:
+                    SettingsView()
+                }
+            }
+            .task { await viewModel.loadUsers() }
         }
     }
 }
+```
 
-// ViewModel (Presentation Layer - coordinates UI state, NO business logic)
+- Never `NavigationView`.
+- Navigation state lives in its own `@Observable @MainActor` type only when deep links or state restoration need it: one per scene, state only, never a singleton.
+- Navigation state never creates dependencies and never builds views.
+- Dependencies are created once at the app entry point (`AppDependencies`). The owner view creates its ViewModel from them.
+
+```swift
+// ViewModel (Presentation Layer - presentation logic only, NO business rules)
 // In an app target: @MainActor at class level (WWDC 2025-268 / 306 pattern)
 @MainActor
 @Observable
@@ -124,7 +137,7 @@ protocol GetUsersUseCaseProtocol: Sendable {
     func execute() async throws -> [User]
 }
 
-// Use Case (Domain Layer - ALL business logic lives here)
+// Use Case (Domain Layer - business rules live here)
 final class GetUsersUseCase: GetUsersUseCaseProtocol, Sendable {
     private let repository: UserRepositoryProtocol
 
@@ -285,13 +298,14 @@ For complete patterns, examples, and guidelines:
 
 ## Common Mistakes
 
-- Business logic in Views or ViewModels (move to Use Cases)
+- Business rules in Views or ViewModels (move to Use Cases)
 - ViewModels depending on concrete Repository implementations
 - Domain layer importing UIKit or SwiftUI
 - Data layer containing business logic
 - Massive ViewModels doing everything
 - Global singletons without protocol abstraction
-- Direct navigation without Router (NavigationLink, .sheet)
+- `NavigationView`, `Router.shared`, or a coordinator that builds views or creates dependencies
+- ARCNavigation in a new app without that decision in the plan
 - Reverse dependencies (Domain importing Presentation/Data)
 - Blanket `@MainActor` on package classes that could be `nonisolated` or an `actor` (app-target ViewModels are `@MainActor` at class level)
 - `@MainActor` on Use Cases or Repository implementations

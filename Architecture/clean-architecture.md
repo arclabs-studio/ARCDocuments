@@ -11,7 +11,7 @@
 ```
 ┌─────────────────────────────────────┐
 │         Presentation Layer          │  ─┐
-│  (Views, ViewModels, Coordinators)  │   │
+│   (Views, ViewModels, Navigation)   │   │
 └─────────────────────────────────────┘   │
               │                            │
               │ depends on                 │  Dependencies
@@ -49,10 +49,8 @@ Sources/
 │   │       ├── View/
 │   │       │   ├── UserProfileView.swift
 │   │       │   └── UserProfileDetailView.swift
-│   │       ├── ViewModel/
-│   │       │   └── UserProfileViewModel.swift
-│   │       └── Coordinator/
-│   │           └── UserProfileRouter.swift
+│   │       └── ViewModel/
+│   │           └── UserProfileViewModel.swift
 │   └── Shared/
 │       ├── Components/
 │       └── Modifiers/
@@ -89,7 +87,7 @@ Sources/
 **Components**:
 - **Views**: Pure SwiftUI presentation (zero business logic)
 - **ViewModels**: Coordinate between View and Use Cases, manage UI state
-- **Routers/Coordinators**: Handle navigation and screen flow
+- **Navigation**: native SwiftUI navigation; see [`mvvm-c.md`](mvvm-c.md)
 
 **Responsibilities**:
 - ✅ Display data to user

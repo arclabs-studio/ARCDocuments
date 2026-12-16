@@ -565,7 +565,7 @@ func loadData() async {
 ### ARC Labs Internal Documents
 
 - `Architecture/clean-architecture.md` — Three-layer architecture implementation
-- `Architecture/mvvm-c.md` — MVVM+Coordinator pattern with ARCNavigation
+- `Architecture/mvvm-c.md` — MVVM+C: native navigation, ARCNavigation and the composition root
 - `Architecture/solid-principles.md` — SOLID principles with Swift examples
 - `Architecture/protocol-oriented.md` — Protocol-Oriented Programming patterns
 - `Layers/domain.md` — Domain layer: Entities, Use Cases, Repository Protocols

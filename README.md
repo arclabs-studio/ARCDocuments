@@ -211,7 +211,7 @@ Covers Repository pattern, Data Sources, DTOs, caching strategies, error mapping
 - `data.md`
 
 ### arc-presentation-layer
-Covers SwiftUI Views, @Observable ViewModels, ARCNavigation Router, state management, and MVVM+C implementation.
+Covers SwiftUI Views, @Observable ViewModels, native SwiftUI navigation, state management, and MVVM+C implementation.
 
 **Files included:**
 - `presentation.md`

@@ -8,10 +8,10 @@
 
 The Presentation Layer is responsible for:
 1. **Displaying data** to users (Views)
-2. **Managing UI state** and coordinating with business logic (ViewModels)
-3. **Handling navigation** between screens (Routers)
+2. **Managing UI state** and calling Use Cases (ViewModels)
+3. **Handling navigation** between screens (native SwiftUI navigation)
 
-**Key Rule**: Presentation Layer **never contains business logic**. It coordinates, displays, and navigates—nothing more.
+**Key Rule**: Presentation Layer **never contains business rules**. Business rules live in Use Cases. A ViewModel holds presentation logic only: screen state, input checks for immediate feedback, shaping domain values for display, and calling Use Cases.
 
 ---
 
@@ -25,15 +25,12 @@ Presentation/
 │   │   │   ├── HomeView.swift
 │   │   │   ├── RestaurantCardView.swift
 │   │   │   └── FilterButtonView.swift
-│   │   ├── ViewModel/
-│   │   │   └── HomeViewModel.swift
-│   │   └── Router/
-│   │       └── HomeRouter.swift (if complex navigation)
+│   │   └── ViewModel/
+│   │       └── HomeViewModel.swift
 │   │
 │   ├── RestaurantDetail/
 │   │   ├── View/
-│   │   ├── ViewModel/
-│   │   └── Router/
+│   │   └── ViewModel/
 │   │
 │   └── Settings/
 │       ├── View/
@@ -68,25 +65,26 @@ Views are **pure presentation**:
 import SwiftUI
 
 struct UserProfileView: View {
-    
+
     // MARK: Private Properties
-    
+
     @State private var viewModel: UserProfileViewModel
-    
+
     // MARK: Initialization
-    
+
     init(viewModel: UserProfileViewModel) {
         self.viewModel = viewModel
     }
-    
+
     // MARK: View
-    
+
     var body: some View {
         ScrollView {
             VStack(spacing: 20) {
-                profileHeader
-                profileDetails
-                actionButtons
+                ProfileHeader(user: viewModel.user)
+                ProfileDetails(email: viewModel.user?.email,
+                               memberSince: viewModel.memberSinceText)
+                ProfileActions(viewModel: viewModel)
             }
             .padding()
         }
@@ -97,12 +95,23 @@ struct UserProfileView: View {
     }
 }
 
-// MARK: - Private Views
+// MARK: - Previews
 
-private extension USerProfileView {    
-    var profileHeader: some View {
+#Preview {
+    UserProfileView(viewModel: .mock)
+}
+```
+
+Each section is its own view, in its own file:
+
+```swift
+// ProfileHeader.swift
+struct ProfileHeader: View {
+    let user: User?
+
+    var body: some View {
         VStack {
-            AsyncImage(url: viewModel.user?.avatarURL) { image in
+            AsyncImage(url: user?.avatarURL) { image in
                 image
                     .resizable()
                     .aspectRatio(contentMode: .fill)
@@ -111,144 +120,87 @@ private extension USerProfileView {
             }
             .frame(width: 100, height: 100)
             .clipShape(Circle())
-            
-            Text(viewModel.user?.name ?? "Unknown")
+
+            Text(user?.name ?? String(localized: "Unknown"))
                 .font(.title)
         }
     }
-    
-    var profileDetails: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            DetailRow(title: "Email", value: viewModel.user?.email ?? "N/A")
-            DetailRow(title: "Member Since", value: viewModel.memberSinceText)
-        }
-    }
-    
-    var actionButtons: some View {
+}
+
+// ProfileActions.swift — a read-only child takes the ViewModel as a plain `let`
+struct ProfileActions: View {
+    let viewModel: UserProfileViewModel
+
+    var body: some View {
         VStack(spacing: 12) {
-            Button("Edit Profile") {
-                viewModel.onTappedEditProfile()
-            }
-            .buttonStyle(.borderedProminent)
-            
+            NavigationLink("Edit Profile", value: AppRoute.editProfile)
+                .buttonStyle(.borderedProminent)
+                .disabled(!viewModel.canEditProfile)
+
             Button("Sign Out") {
-                viewModel.onTappedSignOut()
+                Task { await viewModel.onTappedSignOut() }
             }
             .buttonStyle(.bordered)
         }
     }
 }
-
-// MARK: - Previews
-
-#Preview("Loaded") {
-    let mockViewModel = UserProfileViewModel.mock
-    mockViewModel.user = .mock
-    return UserProfileView(viewModel: mockViewModel)
-}
-
-#Preview("Loading") {
-    let mockViewModel = UserProfileViewModel.mock
-    mockViewModel.isLoading = true
-    return UserProfileView(viewModel: mockViewModel)
-}
 ```
 
 ### View Best Practices
 
-#### 1. Extract Subviews
+#### 1. Each Section Is Its Own View
+
+A view is the unit of invalidation. Each section of a screen is its own `struct` conforming to `View`, with narrow inputs, in its own file. A `private var header: some View` shares the parent's invalidation boundary, so it does not reduce update cost.
 
 ```swift
-// ✅ Good: Small, focused views
-struct RestaurantListView: View {
-    let restaurants: [Restaurant]
-    
-    var body: some View {
-        List(restaurants) { restaurant in
-            RestaurantRowView(restaurant: restaurant)
-        }
-    }
-}
-
+// ✅ Good: small views with narrow inputs
 struct RestaurantRowView: View {
     let restaurant: Restaurant
-    
+
     var body: some View {
         HStack {
-            restaurantImage
-            restaurantDetails
-            ratingBadge
+            RestaurantThumbnail(url: restaurant.imageURL)
+            RestaurantSummary(name: restaurant.name, cuisine: restaurant.cuisine)
+            RatingBadge(rating: restaurant.rating)
         }
     }
 }
 
-// MARK: - Private Views
+// RatingBadge.swift
+struct RatingBadge: View {
+    let rating: Double
 
-extension RestaurantRowView {
-    private var restaurantImage: some View { /* ... */ }
-    private var restaurantDetails: some View { /* ... */ }
-    private var ratingBadge: some View { /* ... */ }
+    var body: some View {
+        Label(rating.formatted(.number.precision(.fractionLength(1))), systemImage: "star.fill")
+    }
+}
+
+// ❌ Wrong: sections as computed properties of the parent
+private extension RestaurantRowView {
+    var ratingBadge: some View { /* ... */ }
 }
 ```
 
-#### 2. Use Computed Properties for Complex Views
+The exception is a tiny fragment reused two or three times inside one `body`.
 
-```swift
-struct ProfileView: View {
-    @State private var viewModel: ProfileViewModel
-    
-    var body: some View {
-        ScrollView {
-            VStack {
-                header
-                stats
-                recentActivity
-            }
-        }
-    }
-}
-
-// MARK: - Private Views
-
-private extension ProfileView {
-    var header: some View {
-        VStack {
-            // Header implementation
-        }
-    }
-    
-    var stats: some View {
-        HStack {
-            // Stats implementation
-        }
-    }
-    
-    var recentActivity: some View {
-        VStack {
-            // Activity implementation
-        }
-    }
-}
-```
-
-#### 3. Handle All States
+#### 2. Handle All States
 
 ```swift
 struct ContentView: View {
     @State private var viewModel: ContentViewModel
-    
+
     var body: some View {
         Group {
             switch viewModel.state {
             case .idle:
                 Text("Ready")
-                
+
             case .loading:
                 ProgressView("Loading...")
-                
-            case .loaded(let data):
-                dataView(data)
-                
+
+            case .loaded(let items):
+                ItemList(items: items)
+
             case .error(let message):
                 ErrorView(message: message) {
                     Task { await viewModel.retry() }
@@ -258,18 +210,19 @@ struct ContentView: View {
     }
 }
 
-// MARK: - Private Functions
+// ItemList.swift
+struct ItemList: View {
+    let items: [Item]
 
-private extension ContentView: View {
-    func dataView(_ data: [Item]) -> some View {
-        List(data) { item in
+    var body: some View {
+        List(items) { item in
             ItemRow(item: item)
         }
     }
 }
 ```
 
-#### 4. Accessibility
+#### 3. Accessibility
 
 ```swift
 struct ActionButton: View {
@@ -294,72 +247,57 @@ struct ActionButton: View {
 
 ### Responsibility
 
-ViewModels are **coordinators**:
+ViewModels hold **presentation logic only**:
 - ✅ Manage UI state (`@Observable`)
-- ✅ Call Use Cases for business logic
-- ✅ Transform domain data for display
-- ✅ Tell Router to navigate
-- ❌ NO business logic implementation
-- ❌ NO direct data access
-- ❌ NO knowledge of SwiftUI Views
+- ✅ Check input for immediate feedback (empty field, button enabled)
+- ✅ Shape domain values for display
+- ✅ Call Use Cases
+- ❌ NO business rules (they live in Use Cases)
+- ❌ NO direct data access, no `ModelContext`
+- ❌ NO knowledge of SwiftUI Views, no environment reads
 
 ### Basic ViewModel Structure
 
 ```swift
 import ARCLogger
-import ARCNavigation
 import Foundation
 
 @MainActor
 @Observable
 final class UserProfileViewModel {
-    
-    // MARK: Private Properties
-    
+
+    // MARK: Internal Attributes
+
     private(set) var user: User?
     private(set) var isLoading = false
     private(set) var errorMessage: String?
-    
-    private let getUserProfileUseCase: GetUserProfileUseCaseProtocol
-    private let signOutUseCase: SignOutUseCaseProtocol
-    private let router: Router<AppRoute>
-    
-    // MARK: Public Properties
-    
+
     var memberSinceText: String {
-        guard let user = user else { return "N/A" }
+        guard let user else { return String(localized: "N/A") }
         return user.createdAt.formatted(date: .abbreviated, time: .omitted)
     }
-    
+
     var canEditProfile: Bool {
         user != nil && !isLoading
     }
 
-    // MARK: Initialization
-    
-    init(
-        getUserProfileUseCase: GetUserProfileUseCaseProtocol,
-        signOutUseCase: SignOutUseCaseProtocol,
-        router: Router<AppRoute>
-    ) {
+    // MARK: Private Attributes
+
+    private let getUserProfileUseCase: GetUserProfileUseCaseProtocol
+    private let signOutUseCase: SignOutUseCaseProtocol
+
+    // MARK: Initializer
+
+    init(getUserProfileUseCase: GetUserProfileUseCaseProtocol,
+         signOutUseCase: SignOutUseCaseProtocol) {
         self.getUserProfileUseCase = getUserProfileUseCase
         self.signOutUseCase = signOutUseCase
-        self.router = router
     }
-    
-    // MARK: Lifecycle
+
+    // MARK: Internal Functions
 
     func onAppear() async {
         await loadProfile()
-    }
-
-    // MARK: Public Functions
-
-    func onTappedEditProfile() {
-        guard let user = user else { return }
-
-        ARCLogger.shared.info("User tapped edit profile")
-        router.navigate(to: .editProfile(user))
     }
 
     func onTappedSignOut() async {
@@ -369,10 +307,8 @@ final class UserProfileViewModel {
 
         do {
             try await signOutUseCase.execute()
-            router.popToRoot()
-            router.navigate(to: .login)
         } catch {
-            errorMessage = "Failed to sign out"
+            errorMessage = String(localized: "Failed to sign out")
             ARCLogger.shared.error("Sign out failed", metadata: [
                 "error": error.localizedDescription
             ])
@@ -397,7 +333,7 @@ private extension UserProfileViewModel {
             user = try await getUserProfileUseCase.execute()
             ARCLogger.shared.debug("Profile loaded successfully")
         } catch {
-            errorMessage = "Failed to load profile"
+            errorMessage = String(localized: "Failed to load profile")
             ARCLogger.shared.error("Profile load failed", metadata: [
                 "error": error.localizedDescription
             ])
@@ -412,58 +348,44 @@ private extension UserProfileViewModel {
 #if DEBUG
 extension UserProfileViewModel {
     static var mock: UserProfileViewModel {
-        UserProfileViewModel(
-            getUserProfileUseCase: MockGetUserProfileUseCase(),
-            signOutUseCase: MockSignOutUseCase(),
-            router: Router()
-        )
+        UserProfileViewModel(getUserProfileUseCase: MockGetUserProfileUseCase(),
+                             signOutUseCase: MockSignOutUseCase())
     }
 }
 #endif
 ```
 
+The ViewModel does not navigate and holds no router. Editing the profile is a `NavigationLink(value:)` in the view. When navigation depends on the result of async work, the ViewModel returns the outcome and the view navigates; see [Navigation After an Async Result](../Architecture/mvvm-c.md#navigation-after-an-async-result). Apps on ARCNavigation inject a `Router` through the initializer; see [`mvvm-c.md`](../Architecture/mvvm-c.md).
+
 ### ViewModel Best Practices
 
-#### ⚠️ @Observable + lazy var Incompatibility
+#### @Observable and `lazy var`
 
-**Critical**: The `@Observable` macro is incompatible with `lazy var`. This causes cryptic compiler errors.
+The `@Observable` macro does not support `lazy var` stored properties; the declaration does not compile.
 
 ```swift
 // ❌ WRONG: This will NOT compile
 @MainActor
 @Observable
-final class AppCoordinator {
-    lazy var searchUseCase: SearchRestaurantsUseCase = {
-        SearchRestaurantsUseCase()  // ❌ Compiler error!
-    }()
+final class SearchViewModel {
+    lazy var searchUseCase: SearchRestaurantsUseCaseProtocol = SearchRestaurantsUseCase()
 }
 ```
 
-**Solution**: Use implicitly unwrapped optionals and initialize in `init()`:
+**Solution**: inject the dependency and store it in a `let`. Never use an implicitly unwrapped optional to defer initialization.
 
 ```swift
-// ✅ CORRECT: Use implicitly unwrapped optionals
+// ✅ CORRECT: injected, stored as a constant
 @MainActor
 @Observable
-final class AppCoordinator {
-    // Declare as implicitly unwrapped optionals
-    private var searchUseCase: SearchRestaurantsUseCaseProtocol!
-    private var filterUseCase: FilterRestaurantsUseCaseProtocol!
-    private var sortUseCase: SortRestaurantsUseCaseProtocol!
+final class SearchViewModel {
+    private let searchUseCase: SearchRestaurantsUseCaseProtocol
 
-    init() {
-        // Initialize in init()
-        self.searchUseCase = SearchRestaurantsUseCase()
-        self.filterUseCase = FilterRestaurantsUseCase()
-        self.sortUseCase = SortRestaurantsUseCase()
+    init(searchUseCase: SearchRestaurantsUseCaseProtocol) {
+        self.searchUseCase = searchUseCase
     }
 }
 ```
-
-**Why this works**:
-- Implicitly unwrapped optionals defer initialization safely
-- All initialization happens in `init()` where `self` is fully available
-- Use Cases are created once and reused throughout the app
 
 ---
 
@@ -493,14 +415,10 @@ final class UserViewModel {
     func loadUser() async {
         user = try? await getUserUseCase.execute()
     }
-
-    func onTappedProfile() {
-        router.navigate(to: .profile)
-    }
 }
 ```
 
-**Swift packages** — per-method or `nonisolated` (required):
+**Swift packages** — `nonisolated` by default, `@MainActor` only where justified:
 
 In a reusable package, callers may be on any actor. Blanket `@MainActor` on a class forces every consumer to hop to the main thread — a hidden performance and correctness cost.
 
@@ -581,176 +499,115 @@ final class HomeViewModel {
     func onTappedRestaurant(_ restaurant: Restaurant) { ... }
     func onChangedSearchText(_ text: String) { ... }
     func onAppear() { }
+}
 
-    // ✅ Good: Standard naming for internal methods
-    private func loadRestaurants() async { ... }
-    private func formatDate(_ date: Date) -> String { ... }
+// MARK: - Private Functions
+
+private extension HomeViewModel {
+    // ✅ Good: Standard naming for private methods
+    func loadRestaurants() async { ... }
 }
 ```
 
 ---
 
-## 🧭 Routers (Coordinators)
+## Navigation
 
-### When to Use Routers
+New apps use native SwiftUI navigation: `NavigationStack` + `NavigationLink(value:)` + `navigationDestination`. Existing apps keep ARCNavigation and do not migrate. A new app with very complex navigation may adopt ARCNavigation when that is agreed with the user at planning time.
 
-**Simple Apps**: Router handled by ARCNavigation at app level
-**Complex Apps**: Feature-specific routers for complex navigation flows
-
-### App-Level Router
+Full guide, with both paths: [`Architecture/mvvm-c.md`](../Architecture/mvvm-c.md).
 
 ```swift
-// AppRoute.swift
-import ARCNavigation
-import SwiftUI
-
-enum AppRoute: Route {
-    // Authentication
-    case login
-    case register
-    case forgotPassword
-    
-    // Main App
-    case home
-    case restaurantDetail(Restaurant)
-    case search(query: String?)
-    
-    // Profile
+enum AppRoute: Hashable {
+    case restaurantDetail(id: Restaurant.ID)
     case profile
-    case editProfile(User)
-    case settings
-    
-    @ViewBuilder
-    func view() -> some View {
-        switch self {
-        case .login:
-            LoginView(viewModel: LoginViewModel.create())
-            
-        case .register:
-            RegisterView(viewModel: RegisterViewModel.create())
-            
-        case .forgotPassword:
-            ForgotPasswordView(viewModel: ForgotPasswordViewModel.create())
-            
-        case .home:
-            HomeView(viewModel: HomeViewModel.create())
-            
-        case .restaurantDetail(let restaurant):
-            RestaurantDetailView(
-                viewModel: RestaurantDetailViewModel.create(restaurant: restaurant)
-            )
-            
-        case .search(let query):
-            SearchView(viewModel: SearchViewModel.create(initialQuery: query))
-            
-        case .profile:
-            ProfileView(viewModel: ProfileViewModel.create())
-            
-        case .editProfile(let user):
-            EditProfileView(viewModel: EditProfileViewModel.create(user: user))
-            
-        case .settings:
-            SettingsView(viewModel: SettingsViewModel.create())
-        }
-    }
 }
 
-// MARK: - HomeViewModel
+struct HomeView: View {
+    let dependencies: AppDependencies
+    @State private var viewModel: HomeViewModel
 
-// ViewModel factory methods
-extension HomeViewModel {
-    static func create() -> HomeViewModel {
-        HomeViewModel(
-            getRestaurantsUseCase: createGetRestaurantsUseCase(),
-            router: Router.shared
-        )
+    init(dependencies: AppDependencies) {
+        self.dependencies = dependencies
+        _viewModel = State(initialValue: HomeViewModel(getRestaurantsUseCase: dependencies.getRestaurantsUseCase))
     }
-    
-    private func createGetRestaurantsUseCase() -> GetRestaurantsUseCase {
-            .init(
-                repository: RestaurantRepositoryImpl.shared
-            )
+
+    var body: some View {
+        NavigationStack {
+            List(viewModel.restaurants) { restaurant in
+                NavigationLink(value: AppRoute.restaurantDetail(id: restaurant.id)) {
+                    RestaurantRowView(restaurant: restaurant)
+                }
+            }
+            .navigationDestination(for: AppRoute.self) { route in
+                switch route {
+                case let .restaurantDetail(id):
+                    RestaurantDetailView(restaurantID: id, dependencies: dependencies)
+                case .profile:
+                    ProfileView(dependencies: dependencies)
+                }
+            }
+            .task { await viewModel.onAppear() }
+        }
     }
 }
 ```
 
-### Composition Root Pattern (AppCoordinator)
+Rules:
 
-The **Composition Root** is where all dependencies are wired together. In ARC Labs apps, the `AppCoordinator` serves this role:
+- Never `NavigationView`.
+- Navigation state lives in its own `@Observable @MainActor` type only when deep links or state restoration need it. One per scene, state only.
+- Navigation state never creates dependencies, never builds views and is never a singleton (`Router.shared` does not exist).
+
+### Composition Root
+
+The **Composition Root** is where all dependencies are created and wired. It is a type created once at the app entry point. It holds no navigation state and builds no views.
 
 ```swift
-// AppCoordinator.swift - The Composition Root
-@MainActor
-@Observable
-final class AppCoordinator {
-    // MARK: - Infrastructure (owns concrete implementations)
+// AppDependencies.swift - The Composition Root
+struct AppDependencies {
 
-    private var repository: RestaurantRepositoryProtocol!
-    private var geocodingService: GeocodingServiceProtocol!
+    // MARK: Use Cases
 
-    // MARK: - Use Cases (created once, reused)
+    let getRestaurantsUseCase: GetRestaurantsUseCaseProtocol
+    let searchUseCase: SearchRestaurantsUseCaseProtocol
+    let toggleFavoriteUseCase: ToggleFavoriteUseCaseProtocol
+    let addRestaurantUseCase: AddRestaurantUseCaseProtocol
 
-    private var getRestaurantsUseCase: GetRestaurantsUseCaseProtocol!
-    private var filterUseCase: FilterRestaurantsUseCaseProtocol!
-    private var searchUseCase: SearchRestaurantsUseCaseProtocol!
-    private var sortUseCase: SortRestaurantsUseCaseProtocol!
-    private var toggleFavoriteUseCase: ToggleFavoriteUseCaseProtocol!
-    private var addRestaurantUseCase: AddRestaurantUseCaseProtocol!
+    // MARK: Initializer
 
-    // MARK: - Initialization (Wire All Dependencies)
-
-    init(modelContainer: ModelContainer? = nil) {
+    init() {
         // 1. Create infrastructure
-        self.repository = RestaurantRepositoryImpl(storage: storage)
-        self.geocodingService = GeocodingService()
+        let repository: RestaurantRepositoryProtocol = RestaurantRepositoryImpl()
+        let geocodingService: GeocodingServiceProtocol = GeocodingService()
 
-        // 2. Create use cases with their dependencies
-        self.getRestaurantsUseCase = GetRestaurantsUseCase(repository: repository)
-        self.filterUseCase = FilterRestaurantsUseCase()
-        self.searchUseCase = SearchRestaurantsUseCase()
-        self.sortUseCase = SortRestaurantsUseCase()
-        self.toggleFavoriteUseCase = ToggleFavoriteUseCase(
-            reader: repository,
-            writer: repository
-        )
-        self.addRestaurantUseCase = AddRestaurantUseCase(
-            writer: repository,
-            geocodingService: geocodingService
-        )
+        // 2. Create Use Cases with their dependencies
+        getRestaurantsUseCase = GetRestaurantsUseCase(repository: repository)
+        searchUseCase = SearchRestaurantsUseCase(repository: repository)
+        toggleFavoriteUseCase = ToggleFavoriteUseCase(repository: repository)
+        addRestaurantUseCase = AddRestaurantUseCase(repository: repository,
+                                                    geocodingService: geocodingService)
     }
+}
 
-    // MARK: - Factory Methods (Create ViewModels with Dependencies)
+@main
+struct FavBookApp: App {
+    private let dependencies = AppDependencies()
 
-    @ViewBuilder
-    func makeRestaurantGridView() -> some View {
-        let viewModel = RestaurantGridViewModel(
-            getRestaurantsUseCase: getRestaurantsUseCase,
-            filterUseCase: filterUseCase,
-            sortUseCase: sortUseCase,
-            toggleFavoriteUseCase: toggleFavoriteUseCase,
-            coordinator: self
-        )
-        RestaurantGridView(viewModel: viewModel)
-    }
-
-    @ViewBuilder
-    func makeSearchView() -> some View {
-        let viewModel = SearchViewModel(
-            getRestaurantsUseCase: getRestaurantsUseCase,
-            searchUseCase: searchUseCase,
-            filterUseCase: filterUseCase,
-            coordinator: self
-        )
-        SearchView(viewModel: viewModel)
+    var body: some Scene {
+        WindowGroup {
+            HomeView(dependencies: dependencies)
+        }
     }
 }
 ```
 
 **Key Principles**:
-1. **Single Point of DI**: All dependencies wired in one place
-2. **Factory Methods**: ViewModels created with correct dependencies
-3. **Protocol-Based**: ViewModels depend on protocols, not concrete types
-4. **Use Cases Reused**: Same use case instance shared across ViewModels
+1. **Single Point of DI**: all dependencies are created in one place, once
+2. **No views, no navigation**: the composition root has no factory methods that return views and holds no path
+3. **Protocol-Based**: it exposes protocols, not concrete types
+4. **The owner view creates the ViewModel**: each screen builds its ViewModel from these dependencies
+5. **Use Cases Reused**: the same Use Case instance is shared across ViewModels
 
 ---
 
@@ -764,31 +621,33 @@ ARC Labs uses two complementary DI mechanisms. Choosing the right one keeps laye
 |---|---|---|
 | Use Cases → ViewModel | Init injection (protocol) | Testability; Domain layer abstraction |
 | Repositories → Use Case | Init injection (protocol) | Testability; Data layer abstraction |
-| Router → View | `@Environment(Router<AppRoute>.self)` | `@Observable`, shared across deep hierarchy |
-| Router → ViewModel | Init injection | Unit testability |
+| Navigation state → View | `@State` in the scene's root view; `@Environment(Type.self)` for descendants | `@Observable`, shared across a deep hierarchy |
+| ARCNavigation `Router` → View (apps on ARCNavigation) | `@Environment(Router<AppRoute>.self)` | Injected by `.withRouter` |
+| ARCNavigation `Router` → ViewModel (apps on ARCNavigation) | Init injection | Unit testability |
 | Shared app model (e.g., `UserSession`) → View | `@Environment(Type.self)` | `@Observable`, avoids threading through every init |
 | System values (`colorScheme`, `reduceMotion`) | `@Environment(\.keyPath)` | SwiftUI built-in key paths |
 | Services, API clients | Init injection (protocol) | Not `@Observable`; testability |
 
 #### The Rule
 
-`@Environment` is a **delivery mechanism** for Presentation-layer `@Observable` models. It does **not** replace the Composition Root — the `AppCoordinator` still creates and wires all dependencies. `.environment()` is how some of those objects reach deep Views without threading through every intermediate View's init.
+`@Environment` is a **delivery mechanism** for Presentation-layer `@Observable` models. It does **not** replace the Composition Root: `AppDependencies` still creates and wires all dependencies. `.environment()` is how some Presentation models reach deep Views without threading through every intermediate View's init.
+
+A ViewModel never reads the environment. The view reads it and passes what the ViewModel needs.
 
 > Init injection remains the **primary** DI mechanism for Domain and Data layers. `@Environment` is strictly a Presentation-layer concern.
 
-#### Type-Based `@Environment` for @Observable (iOS 17+)
+#### Type-Based `@Environment` for @Observable
 
-The Router pattern generalises to any `@Observable` model that needs to be shared across a deep view hierarchy:
+Any `@Observable` Presentation model that a deep view hierarchy shares can travel through the environment:
 
 ```swift
-// Composition Root — inject into environment once
+// App entry point — inject into the environment once
 WindowGroup {
     ContentView()
         .environment(userSession)   // userSession: UserSession (@Observable)
-        .withRouter(router)
 }
 
-// Any descendant View — read from environment
+// Any descendant View — read from the environment
 struct ProfileView: View {
     @Environment(UserSession.self) private var userSession
     // ...
@@ -841,41 +700,6 @@ Use init injection for all Domain and Data layer dependencies. `@Environment` is
 
 ---
 
-### Feature-Specific Router (for complex features)
-
-```swift
-// RestaurantFlowRouter.swift
-import ARCNavigation
-
-@MainActor
-@Observable
-final class RestaurantFlowRouter {
-
-    private let appRouter: Router<AppRoute>
-
-    init(appRouter: Router<AppRoute>) {
-        self.appRouter = appRouter
-    }
-
-    func showRestaurantList() {
-        appRouter.navigate(to: .home)
-    }
-
-    func showRestaurantDetail(_ restaurant: Restaurant) {
-        appRouter.navigate(to: .restaurantDetail(restaurant))
-    }
-
-    func showRestaurantSearch(query: String? = nil) {
-        appRouter.navigate(to: .search(query: query))
-    }
-
-    func dismissFlow() {
-        appRouter.popToRoot()
-    }
-}
-```
-
----
 
 ## 🔄 Data Flow
 
@@ -983,7 +807,7 @@ final class UserRepositoryImpl: UserRepositoryProtocol {
 - [ ] Accessibility labels provided (see [`ui-guidelines.md`](../Quality/ui-guidelines.md))
 - [ ] Dark mode supported (see [`ui-guidelines.md`](../Quality/ui-guidelines.md))
 - [ ] SwiftUI previews included
-- [ ] Subviews extracted for reusability
+- [ ] Each section is its own `struct` view with narrow inputs
 
 ### ViewModels
 - [ ] State is `private(set)`
@@ -991,15 +815,14 @@ final class UserRepositoryImpl: UserRepositoryProtocol {
 - [ ] Uses `@Observable`; `@MainActor` at class level in app targets, `nonisolated` with justified `@MainActor` in packages
 - [ ] User actions prefixed with "on"
 - [ ] Calls Use Cases (not Repositories directly)
-- [ ] Tells Router to navigate (doesn't navigate itself)
+- [ ] References no view types
 - [ ] Logging via ARCLogger
 
-### Routers
-- [ ] Routes defined as enum
-- [ ] Type-safe with associated values
-- [ ] Integrated with ARCNavigation
-- [ ] ViewBuilder creates views
-- [ ] Tested independently
+### Navigation
+- [ ] `NavigationStack` + `NavigationLink(value:)` + `navigationDestination` (new apps)
+- [ ] Routes are `Hashable` values
+- [ ] Navigation state creates no dependencies and is not a singleton
+- [ ] Apps on ARCNavigation keep their `Router`; see [`mvvm-c.md`](../Architecture/mvvm-c.md)
 
 ---
 
@@ -1041,15 +864,9 @@ final class BadViewModel {
     var destinationView: ProfileView?  // Never!
 }
 
-// ✅ RIGHT
-@MainActor
-@Observable
-final class GoodViewModel {
-    private let router: Router<AppRoute>
-    
-    func navigate() {
-        router.navigate(to: .profile)
-    }
+// ✅ RIGHT: the view declares the navigation with a value
+NavigationLink(value: AppRoute.profile) {
+    Label("Profile", systemImage: "person")
 }
 ```
 
@@ -1076,8 +893,7 @@ final class GoodViewModel {
 
 - [SwiftUI Documentation](https://developer.apple.com/documentation/swiftui)
 - [Observation Framework](https://developer.apple.com/documentation/observation)
-- ARCNavigation documentation
-- MVVM+C pattern guide
+- [`Architecture/mvvm-c.md`](../Architecture/mvvm-c.md) — navigation and composition root
 
 ---
 

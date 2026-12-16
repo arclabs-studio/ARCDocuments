@@ -147,7 +147,7 @@ Community skills, MCPs, and Claude Code plugins are documented separately:
 
 ## Critical Rules (Never Break)
 
-1. **No Business Logic in Views or ViewModels** - Views and ViewModels are pure Presentation; ALL logic goes in Use Cases (Domain layer)
+1. **No Business Logic in Views or ViewModels** - Business rules live in Use Cases (Domain layer). A ViewModel holds presentation logic only: screen state, input checks, shaping values for display, calling Use Cases
 2. **No Force Unwrapping** - Handle optionals safely (avoid force unwrap, force try, force cast)
 3. **Singletons Only for Global Resources** - Use DI by default; wrap with protocols
 4. **No Skipping Tests** - Write tests for all Use Cases AND ViewModels using Swift Testing
@@ -171,8 +171,8 @@ Community skills, MCPs, and Claude Code plugins are documented separately:
 
 ### Layer Structure
 ```
-Presentation/    Views, ViewModels, Routers (@Observable) — NO business logic
-Domain/          Entities, Use Cases, Repository Protocols — ALL business logic
+Presentation/    Views, ViewModels, navigation state (@Observable) — NO business rules
+Domain/          Entities, Use Cases, Repository Protocols — ALL business rules
 Data/            Repository Implementations, Data Sources, DTOs
 ```
 
@@ -184,21 +184,23 @@ Business rules live in Use Cases. A ViewModel holds presentation logic only.
 |---|---|---|
 | **Validation** | Business rules: "the user is active", "at most 100 favorites" | Input checks for immediate feedback: empty field, button enabled |
 | **Transformation** | Domain calculations: totals, discounts, rule-based filters | Shaping values for the screen: grouping into sections, choosing the state to show |
-| **Orchestration** | Combining repositories and steps that carry rules | Loading state, calling the Use Case, showing the error, navigating |
+| **Orchestration** | Combining repositories and steps that carry rules | Loading state, calling the Use Case, showing the error, reporting the outcome the view navigates on |
 | **Persistence** | Through a repository; with SwiftData the repository is a `ModelActor` | Never; a ViewModel does not touch a `ModelContext` |
 
 Display helpers live in `extension <Model>`.
 
 ### Presentation Layer Rules
 
-Both **Views** and **ViewModels** belong to the Presentation layer. Neither contains business logic:
+Both **Views** and **ViewModels** belong to the Presentation layer. Neither contains business rules:
 
-- **Views**: Pure UI rendering. Delegate ALL user actions to the ViewModel.
-- **ViewModels**: UI state coordination only. Delegate ALL logic to Use Cases. Use `@Observable`. In **app targets**: declare `@MainActor @Observable final class` at class level. In **packages**: `nonisolated` default with `@MainActor` per method only where justified.
+- **Views**: Pure UI rendering. Forward user actions to the ViewModel. Declare navigation with native APIs.
+- **ViewModels**: Presentation logic only. Business rules go to Use Cases. Use `@Observable`. In **app targets**: declare `@MainActor @Observable final class` at class level. In **packages**: `nonisolated` default with `@MainActor` only where justified.
+- **Navigation**: new apps use `NavigationStack` + `NavigationLink(value:)` + `navigationDestination`. Existing apps keep ARCNavigation. A new app with very complex navigation may adopt ARCNavigation when agreed at planning time. See [`Architecture/mvvm-c.md`](Architecture/mvvm-c.md).
+- **Composition root**: repositories, services and Use Cases are created once at the app entry point, in a type that holds no navigation state and builds no views.
 
 ### MVVM+C Pattern
 ```swift
-// ViewModel (Presentation) — coordinates UI state, NO business logic
+// ViewModel (Presentation) — presentation logic only, NO business rules
 // In an app target: @MainActor at class level (WWDC 2025-268 / 306 pattern)
 @MainActor
 @Observable
@@ -207,15 +209,10 @@ final class UserViewModel {
     private(set) var isLoading = false
 
     private let getUserUseCase: GetUserUseCaseProtocol
-    private let router: Router<AppRoute>
 
-    init(getUserUseCase: GetUserUseCaseProtocol,
-         router: Router<AppRoute>) {
+    init(getUserUseCase: GetUserUseCaseProtocol) {
         self.getUserUseCase = getUserUseCase
-        self.router = router
     }
-
-    func onTappedProfile() { router.navigate(to: .profile) }
 
     func loadUser() async {
         isLoading = true
@@ -224,7 +221,7 @@ final class UserViewModel {
     }
 }
 
-// Use Case (Domain) — ALL business logic lives here
+// Use Case (Domain) — business rules live here
 final class GetUserUseCase: GetUserUseCaseProtocol, Sendable {
     private let repository: UserRepositoryProtocol
 
@@ -381,7 +378,7 @@ First parameter on the same line as the opening parenthesis, subsequent paramete
 ```swift
 // ✅ Correct: first param on first line, aligned
 let viewModel = UserViewModel(getUserUseCase: useCase,
-                              router: router,
+                              logger: logger,
                               analytics: analytics)
 
 func configure(title: String,
@@ -391,7 +388,7 @@ func configure(title: String,
 // ❌ Wrong: first param on new line
 let viewModel = UserViewModel(
     getUserUseCase: useCase,
-    router: router,
+    logger: logger,
     analytics: analytics
 )
 ```

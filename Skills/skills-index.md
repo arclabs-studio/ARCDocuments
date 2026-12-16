@@ -8,7 +8,7 @@
 
 | Source | Focus | Philosophy |
 |--------|-------|------------|
-| **ARC Labs** | Architecture, workflow, quality | Prescriptive - MVVM+C, ARCNavigation, Clean Architecture |
+| **ARC Labs** | Architecture, workflow, quality | Prescriptive - MVVM+C, native navigation, Clean Architecture |
 | **Axiom** | iOS APIs, diagnostics, performance | Agnóstico - Apple official patterns, comprehensive coverage |
 | **Van der Lee** | Education, deep dives | Agnóstico - Teaching concepts, best practices |
 
@@ -50,7 +50,7 @@ Use for **ARC Labs projects** where consistency with studio standards is require
 | Skill | When to Use |
 |-------|-------------|
 | `/arc-swift-architecture` | Designing features, setting up layers, MVVM+C, Swift design principles |
-| `/arc-presentation-layer` | Views, ViewModels, @Observable, ARCNavigation |
+| `/arc-presentation-layer` | Views, ViewModels, @Observable, navigation |
 | `/arc-data-layer` | Repositories, API clients, DTOs, caching |
 | `/arc-tdd-patterns` | Writing tests, Swift Testing, TDD workflow |
 | `/arc-quality-standards` | Code review, SwiftLint/Format, documentation |
@@ -69,7 +69,7 @@ Use for **ARC Labs projects** where consistency with studio standards is require
 - Prescriptive (imposes specific patterns)
 - MVVM+C with Clean Architecture
 - @Observable required (no ObservableObject)
-- ARCNavigation for navigation
+- Native SwiftUI navigation for new apps; ARCNavigation for existing apps and very complex navigation
 - Swift Testing (not XCTest)
 - Test coverage: minimum 80% (packages and apps), target 100% (packages)
 

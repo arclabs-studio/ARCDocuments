@@ -45,7 +45,7 @@ Based on changed files, categorize into domains:
 | **SwiftUI** | `*View.swift`, `*Screen.swift`, UI components | `/swiftui-expert-skill` |
 | **Concurrency** | `async/await`, `@MainActor`, actors, Tasks | `/swift-concurrency` |
 | **Data Layer** | `*Repository.swift`, `*DataSource.swift`, Core Data, SwiftData | `/axiom:axiom-ios-data` |
-| **Architecture** | ViewModels, Use Cases, Coordinators | `/arc-swift-architecture` |
+| **Architecture** | ViewModels, Use Cases, composition root | `/arc-swift-architecture` |
 | **Testing** | `*Tests.swift`, test targets | `/arc-tdd-patterns` |
 | **Navigation** | Router, NavigationStack, deep links | `/axiom:axiom-swiftui-nav` |
 | **Performance** | Heavy computations, memory, energy | `/axiom:axiom-ios-performance` |
@@ -215,7 +215,9 @@ What's done well in this change:
 - [ ] Error handling (no `assertionFailure` in production paths)
 
 ### Architecture Checklist
-- [ ] No business logic in Views or ViewModels
+- [ ] No business rules in Views or ViewModels (a ViewModel holds presentation logic only)
+- [ ] Navigation state creates no dependencies, builds no views and is not a singleton
+- [ ] Each view section is its own `struct` view (no `private var section: some View`)
 - [ ] ViewModels use `@Observable`; `@MainActor` at class level in app targets
 - [ ] Package types stay `nonisolated`; `@MainActor` only where the API is UI-bound
 - [ ] Dependencies injected via protocols

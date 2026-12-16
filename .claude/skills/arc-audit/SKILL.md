@@ -83,12 +83,13 @@ find Sources -path "*/Domain/Repositories/*Protocol.swift" -type f
 **Check for**:
 - [ ] ViewModels use `@Observable` (NOT `ObservableObject`)
 - [ ] No `@Published` properties
-- [ ] ViewModels use `@MainActor @Observable final class` (app targets) or `nonisolated` + per-method `@MainActor` (packages)
-- [ ] No business logic in Views or ViewModels
+- [ ] ViewModels use `@MainActor @Observable final class` (app targets) or `nonisolated` with justified `@MainActor` (packages)
+- [ ] No business rules in Views or ViewModels (a ViewModel holds presentation logic only)
 - [ ] User actions prefixed with `onTapped*`, `onChanged*`
 - [ ] Views use `Button` instead of `onTapGesture` for interactive elements
-- [ ] Navigation via ARCNavigation Router (no direct `NavigationLink`)
-- [ ] Private subviews in `private extension`
+- [ ] Navigation: `NavigationStack` + `NavigationLink(value:)` + `navigationDestination`; no `NavigationView`. Apps already on ARCNavigation keep their `Router`
+- [ ] Navigation state creates no dependencies, builds no views and is not a singleton
+- [ ] Each view section is its own `struct` view (no `private var section: some View`)
 
 **How to scan**:
 ```bash

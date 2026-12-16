@@ -2,11 +2,11 @@
 name: arc-presentation-layer
 description: |
   Presentation layer patterns with SwiftUI Views, @MainActor @Observable
-  ViewModels (NO business logic, class-level @MainActor for app targets),
-  LoadingState enum, and ARCNavigation Router. Use when "creating SwiftUI
-  views", "implementing ViewModels", "setting up navigation", "managing UI
-  state", "handling user actions", "using @Previewable", or "implementing
-  Liquid Glass effects".
+  ViewModels (presentation logic only, class-level @MainActor for app
+  targets), LoadingState enum, and native SwiftUI navigation. Use when
+  "creating SwiftUI views", "implementing ViewModels", "setting up
+  navigation", "managing UI state", "handling user actions", "using
+  @Previewable", or "implementing Liquid Glass effects".
 user-invocable: true
 metadata:
   author: ARC Labs Studio
@@ -40,18 +40,25 @@ import SwiftUI
 
 struct UserProfileView: View {
 
-    // MARK: Internal Properties
+    // MARK: Private Properties
 
-    let viewModel: UserProfileViewModel
+    @State private var viewModel: UserProfileViewModel
+
+    // MARK: Initialization
+
+    init(viewModel: UserProfileViewModel) {
+        self.viewModel = viewModel
+    }
 
     // MARK: View
 
     var body: some View {
         ScrollView {
             VStack(spacing: 20) {
-                profileHeader
-                profileDetails
-                actionButtons
+                ProfileHeader(user: viewModel.user)
+                ProfileDetails(email: viewModel.user?.email,
+                               memberSince: viewModel.memberSinceText)
+                ProfileActions(viewModel: viewModel)
             }
             .padding()
         }
@@ -62,12 +69,23 @@ struct UserProfileView: View {
     }
 }
 
-// MARK: - Private Views
+// MARK: - Previews
 
-private extension UserProfileView {
-    var profileHeader: some View {
+#Preview {
+    UserProfileView(viewModel: .mock)
+}
+```
+
+Each section is its own `struct` view with narrow inputs, in its own file. A `private var header: some View` shares the parent's invalidation boundary. The exception is a tiny fragment reused two or three times inside one `body`.
+
+```swift
+// ProfileHeader.swift
+struct ProfileHeader: View {
+    let user: User?
+
+    var body: some View {
         VStack {
-            AsyncImage(url: viewModel.user?.avatarURL) { image in
+            AsyncImage(url: user?.avatarURL) { image in
                 image.resizable().aspectRatio(contentMode: .fill)
             } placeholder: {
                 ProgressView()
@@ -75,51 +93,23 @@ private extension UserProfileView {
             .frame(width: 100, height: 100)
             .clipShape(Circle())
 
-            Text(viewModel.user?.name ?? "Unknown")
+            Text(user?.name ?? String(localized: "Unknown"))
                 .font(.title)
         }
     }
-
-    var profileDetails: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            DetailRow(title: "Email", value: viewModel.user?.email ?? "N/A")
-        }
-    }
-
-    var actionButtons: some View {
-        Button("Edit Profile") {
-            viewModel.onTappedEditProfile()
-        }
-        .buttonStyle(.borderedProminent)
-    }
-}
-
-// MARK: - Previews
-
-#Preview("Loaded") {
-    let mockViewModel = UserProfileViewModel.mock
-    mockViewModel.user = .mock
-    return UserProfileView(viewModel: mockViewModel)
-}
-
-#Preview("Loading") {
-    let mockViewModel = UserProfileViewModel.mock
-    mockViewModel.isLoading = true
-    return UserProfileView(viewModel: mockViewModel)
 }
 ```
 
 ### ViewModel Structure
 
-ViewModels coordinate UI state only. They delegate ALL business logic to Use Cases.
+A ViewModel holds presentation logic only: screen state, input checks for immediate feedback, shaping domain values for display, and calling Use Cases. Business rules live in Use Cases.
 
 **In an app target**: declare `@MainActor @Observable final class` at class level (WWDC 2025-268 / 306 pattern — Apple recommends all app-module UI classes on the main actor).
 
-**In a Swift package**: use `nonisolated` default and `@MainActor` per method only where the API is inherently UI-bound.
+**In a Swift package**: use `nonisolated` default and `@MainActor` only where justified (the API is inherently UI-bound).
 
 ```swift
 import ARCLogger
-import ARCNavigation
 import Foundation
 
 @MainActor
@@ -133,7 +123,6 @@ final class UserProfileViewModel {
     private(set) var errorMessage: String?
 
     private let getUserProfileUseCase: GetUserProfileUseCaseProtocol
-    private let router: Router<AppRoute>
 
     // MARK: Public Properties
 
@@ -144,10 +133,8 @@ final class UserProfileViewModel {
 
     // MARK: Initialization
 
-    init(getUserProfileUseCase: GetUserProfileUseCaseProtocol,
-         router: Router<AppRoute>) {
+    init(getUserProfileUseCase: GetUserProfileUseCaseProtocol) {
         self.getUserProfileUseCase = getUserProfileUseCase
-        self.router = router
     }
 
     // MARK: Lifecycle
@@ -157,11 +144,6 @@ final class UserProfileViewModel {
     }
 
     // MARK: Public Functions
-
-    func onTappedEditProfile() {
-        guard let user = user else { return }
-        router.navigate(to: .editProfile(user))
-    }
 
     func onTappedRetry() async {
         await loadProfile()
@@ -194,8 +176,7 @@ private extension UserProfileViewModel {
 #if DEBUG
 extension UserProfileViewModel {
     static var mock: UserProfileViewModel {
-        UserProfileViewModel(getUserProfileUseCase: MockGetUserProfileUseCase(),
-                             router: Router())
+        UserProfileViewModel(getUserProfileUseCase: MockGetUserProfileUseCase())
     }
 }
 #endif
@@ -227,58 +208,51 @@ final class ContentViewModel {
 }
 ```
 
-### Route Definition (ARCNavigation)
+### Navigation
+
+New apps use native SwiftUI navigation. Existing apps keep ARCNavigation and do not migrate. A new app with very complex navigation may adopt ARCNavigation when that is agreed with the user at planning time. Both paths: `Architecture/mvvm-c.md`.
 
 ```swift
-import ARCNavigation
-import SwiftUI
-
-enum AppRoute: Route {
-    case home
-    case profile(userID: String)
+// A route is a Hashable value. It builds no views.
+enum AppRoute: Hashable {
+    case profile(userID: User.ID)
     case settings
-    case editProfile(User)
+}
 
-    @ViewBuilder
-    func view() -> some View {
-        switch self {
-        case .home:
-            HomeView(viewModel: HomeViewModel.create())
-        case .profile(let userID):
-            ProfileView(viewModel: ProfileViewModel.create(userID: userID))
-        case .settings:
-            SettingsView(viewModel: SettingsViewModel.create())
-        case .editProfile(let user):
-            EditProfileView(viewModel: EditProfileViewModel.create(user: user))
+// The view that owns the NavigationStack maps routes to destinations.
+struct UserListView: View {
+    let dependencies: AppDependencies
+    @State private var viewModel: UserListViewModel
+
+    init(dependencies: AppDependencies) {
+        self.dependencies = dependencies
+        _viewModel = State(initialValue: UserListViewModel(getUsersUseCase: dependencies.getUsersUseCase))
+    }
+
+    var body: some View {
+        NavigationStack {
+            List(viewModel.users) { user in
+                NavigationLink(user.name, value: AppRoute.profile(userID: user.id))
+            }
+            .navigationDestination(for: AppRoute.self) { route in
+                switch route {
+                case let .profile(userID):
+                    ProfileView(userID: userID, dependencies: dependencies)
+                case .settings:
+                    SettingsView()
+                }
+            }
+            .task { await viewModel.loadUsers() }
         }
     }
 }
 ```
 
-### Navigation in ViewModel
-
-```swift
-@Observable
-final class HomeViewModel {
-    private let router: Router<AppRoute>
-
-    func onTappedProfile() {
-        router.navigate(to: .profile(userID: currentUserId))
-    }
-
-    func onTappedSettings() {
-        router.navigate(to: .settings)
-    }
-
-    func onTappedBack() {
-        router.pop()
-    }
-
-    func onTappedHome() {
-        router.popToRoot()
-    }
-}
-```
+- Never `NavigationView`.
+- Navigation state lives in its own `@Observable @MainActor` type only when deep links or state restoration need it: one per scene, state only, never a singleton.
+- Navigation state never creates dependencies and never builds views.
+- Navigation after an async result (save and go back): the ViewModel returns the outcome and the view navigates with `dismiss` or by appending to the path. The ViewModel never receives the navigation state type.
+- Dependencies are created once at the app entry point (`AppDependencies`). The owner view creates its ViewModel from them.
 
 ### Data Flow
 
@@ -313,8 +287,8 @@ var body: some View {
     }
 }
 
-// Extract subviews
-var profileHeader: some View { /* ... */ }
+// Each section is its own struct view
+ProfileHeader(user: viewModel.user)
 
 // Use Button for interactions (accessibility)
 Button("Add") { viewModel.onTappedAdd() }
@@ -426,19 +400,19 @@ User says: "Create a restaurant detail screen"
 
 1. Create `RestaurantDetailView` with proper MARK sections
 2. Create `RestaurantDetailViewModel` with `@MainActor @Observable final class` (app target pattern)
-3. Define route case in `AppRoute`
-4. Extract private subviews into `private extension`
-5. Add previews for loaded, loading, and error states
-6. Result: Complete feature with View, ViewModel, route, and previews
+3. Add the route case to the `Hashable` route enum and map it in `navigationDestination`
+4. Create each section as its own `struct` view, one per file
+5. Add a preview fed from centralized sample data
+6. Result: Complete feature with View, ViewModel, route, and preview
 
 ### Setting up navigation for a tab-based app
-User says: "Set up tab navigation with ARCNavigation"
+User says: "Set up tab navigation"
 
-1. Define `AppRoute` enum conforming to `Route`
-2. Create `Router<AppRoute>` in app entry point
-3. Add `@Environment(Router<AppRoute>.self)` to views needing navigation
-4. Implement `onTapped*` methods in ViewModels for navigation actions
-5. Result: Type-safe navigation with router pattern
+1. Create a `TabView` with one `Tab` per section
+2. Give each tab its own `NavigationStack`
+3. Define a `Hashable` route enum per stack and map it with `navigationDestination(for:)`
+4. Push with `NavigationLink(value:)`
+5. Result: Native, type-safe navigation
 
 ## Related Skills
 

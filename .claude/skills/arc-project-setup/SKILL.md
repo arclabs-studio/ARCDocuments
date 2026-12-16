@@ -175,7 +175,7 @@ jobs:
 | Package | Purpose |
 |---------|---------|
 | **ARCLogger** | Structured logging with privacy |
-| **ARCNavigation** | Type-safe MVVM+C routing |
+| **ARCNavigation** | Routing for existing apps and very complex navigation; new apps use native SwiftUI navigation |
 | **ARCStorage** | Persistence (SwiftData, CloudKit, Keychain) |
 | **ARCMaps** | Mapping (Google Places + Apple MapKit) |
 | **ARCUIComponents** | Reusable UI components |

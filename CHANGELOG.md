@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Navigation standard** — new apps use native SwiftUI navigation (`NavigationStack` + `NavigationLink(value:)` + `navigationDestination`); routes are `Hashable` values and navigation state lives in an `@Observable @MainActor` type per scene only when deep links or state restoration need it. ARCNavigation stays for existing apps, which do not migrate, and for new apps with very complex navigation when agreed at planning time. `Architecture/mvvm-c.md` is rewritten around both paths; `Layers/presentation.md`, `Projects/apps.md`, `CLAUDE.md`, `arc-swift-architecture`, `arc-presentation-layer`, `arc-audit` and `arc-final-review` follow it.
+- **Navigation after an async result** — in apps on native navigation the ViewModel returns the outcome of the work and the view navigates (`dismiss`, or appending to the path). The ViewModel never receives the navigation state type. Documented in `Architecture/mvvm-c.md`, following Apple's samples.
+- **Composition root** — dependencies are created once at the app entry point in `AppDependencies`, which holds no navigation state and builds no views. The `AppCoordinator` that created dependencies and built views, `Router.shared` and the `ViewModel.create()` factories are removed.
+- **View sections as `struct` views across the guides** — examples in `Layers/presentation.md`, `Projects/apps.md` and `arc-presentation-layer` no longer use `private var section: some View`.
+- **Critical Rule 1 wording** — business rules live in Use Cases; a ViewModel holds presentation logic only. The same wording is used in the guides, skills and checklists.
 - **Business rules vs presentation logic** — `CLAUDE.md` defines what stays in a ViewModel (input checks, shaping values for display, calling Use Cases) and what belongs in a Use Case. SwiftData writes go through a Use Case and a `ModelActor` repository.
 - **View sections are `struct` views** — the private-extension rule (Critical Rule 15) covers private methods only; `CLAUDE.md` no longer shows a `private extension` with `some View` properties as correct.
 - **`Quality/api-keys.md`** — Keychain is the standard for runtime secrets; obfuscation is reduced to a note.
@@ -20,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Forbidden constructs in examples** — implicitly unwrapped optionals in the composition root, `MockRouter … @unchecked Sendable` and `as! Router<AppRoute>` are gone. `Router` is a `final class`, so ViewModel navigation tests use a real `Router` and assert on `currentRoutes`.
 - **The ten remaining agents** — tools use the real `mcp__arc-workflow__*` namespace and parameter names; build and test steps go through the Xcode MCP; nonexistent `axiom-*` skill names replaced; models use aliases; `arc-release-orchestrator` follows the release rule (`develop → main` PR, annotated tag on `main`) and no longer edits `project.pbxproj`; the SwiftData migration test template opens one on-disk store instead of two in-memory containers.
 - **Examples no longer use forbidden APIs** — code samples now use `.formatted()` instead of `DateFormatter` and `String(format:)`, and `Date(_:strategy:)` instead of `ISO8601DateFormatter`. The forbidden-API table points to typed notification observers first, and the `didBecomeActive` sample uses `scenePhase`. The test tree no longer lists `XCTestCase+Helpers.swift`, and the SwiftLint inline-disable sample no longer shows a force cast.
 - **Package manifest template** — removed the redundant `.enableUpcomingFeature("StrictConcurrency")`; `swiftLanguageModes: [.v6]` already enables complete checking.
