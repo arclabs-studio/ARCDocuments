@@ -336,6 +336,12 @@ cd ARCNewPackage
 
 ## Building and Testing
 
+> **Agents build and test through the Xcode MCP** (`BuildProject`, `RunAllTests`,
+> `RunSomeTests`; see the `arc-mcp-xcode` skill), with the `Package.swift` open in Xcode.
+> The commands below are the CLI path: for CI, Makefiles, or when the user asks for the
+> CLI by name. If the MCP is unreachable, ask the user to open the package in Xcode;
+> never fall back to the CLI silently.
+
 ### Build Package
 ```bash
 # Build package

@@ -362,8 +362,8 @@ git merge develop
 
 ### Completing a Branch
 ```bash
-# 1. Ensure all tests pass
-swift test
+# 1. Ensure all tests pass: run them through the Xcode MCP (see the arc-mcp-xcode skill).
+#    The CLI (swift test / xcodebuild test) is for CI, or when the user asks for it by name.
 
 # 2. Ensure code quality
 swiftlint

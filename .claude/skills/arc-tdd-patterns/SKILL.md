@@ -280,9 +280,15 @@ Tests/
         └── MockRouter.swift
 ```
 
-## xcodebuild Testing (iOS Apps)
+## Running Tests
 
-### Running Tests Locally
+Agents run tests through the Xcode MCP (`RunAllTests`, `RunSomeTests`; see the
+`arc-mcp-xcode` skill), for apps and for packages with the `Package.swift` open in Xcode.
+If the MCP is unreachable, ask the user to open the project in Xcode; never fall back to
+the CLI silently. The commands below are the CLI path: for CI, or when the user asks for
+the CLI by name.
+
+### CLI Path: iOS Apps
 
 ```bash
 # Basic test
@@ -302,7 +308,7 @@ xcodebuild test \
 xcrun xccov view --report TestResults.xcresult
 ```
 
-### Swift Package Testing
+### CLI Path: Swift Packages
 
 ```bash
 # Run tests
@@ -364,7 +370,7 @@ For complete testing guides and examples:
 - Using real network/database in unit tests
 - Skipping `CODE_SIGNING_ALLOWED=NO` in CI
 
-## Troubleshooting
+## Troubleshooting (CLI Path and CI)
 
 ### "Scheme not found"
 ```bash
