@@ -133,7 +133,7 @@ mcp__arc-workflow__github_create_pr(branch: "[current branch]",
                                     issue_id: "TICKET-ID")
 ```
 
-**PR title**: pass the plain description only (e.g. `Add restaurant favorites`). The tool builds the prefix itself from the branch type and the ticket id (`Feature/FVRS-145: Add restaurant favorites`); a hand-written prefix would be doubled.
+**PR title**: pass the plain description only (e.g. `Add restaurant favorites`). The tool builds the prefix itself from the branch type and the ticket id (`[FEATURE][FVRS-145] Add restaurant favorites`, or `[FEATURE] Add restaurant favorites` without a ticket); a hand-written prefix would be doubled.
 
 - `branch` is required — the head branch from Step 2.
 - `issue_id` is optional — omit it when Step 3 found no ticket; the tool then

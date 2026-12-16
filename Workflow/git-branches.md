@@ -324,7 +324,7 @@ git commit -m "feat(search): implement basic search"
 # Appears in Linear issue ARC-123 timeline
 
 # PR title includes issue
-# "Feature/ARC-123: Restaurant Search Implementation"
+# "[FEATURE][ARC-123] Restaurant Search Implementation"
 # Automatically links to Linear
 ```
 
@@ -431,6 +431,9 @@ git push origin --delete feature/ARC-123-restaurant-search
 - `[CATEGORY]` is **mandatory** — one of: `FEATURE`, `BUGFIX`, `HOTFIX`, `DOCS`, `CHORE`.
 - `[TICKET-ID]` is **optional** — omit it when there is no ticket.
 
+The `github_create_pr` tool of the `arc-workflow` MCP builds the prefix from the branch type
+and the ticket id. Pass it the plain title only; a hand-written prefix would be doubled.
+
 ### Examples
 ```
 [FEATURE][ARC-123] Add restaurant search
@@ -493,7 +496,7 @@ git push
 
 # 3. Create PR when ready
 # GitHub: Create Pull Request
-# Title: "Feature/ARC-123: Restaurant Search Implementation"
+# Title: "[FEATURE][ARC-123] Restaurant Search Implementation"
 # Base: develop
 
 # 4. Address review feedback
