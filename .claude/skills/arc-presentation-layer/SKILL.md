@@ -251,6 +251,7 @@ struct UserListView: View {
 - Never `NavigationView`.
 - Navigation state lives in its own `@Observable @MainActor` type only when deep links or state restoration need it: one per scene, state only, never a singleton.
 - Navigation state never creates dependencies and never builds views.
+- Navigation after an async result (save and go back): the ViewModel returns the outcome and the view navigates with `dismiss` or by appending to the path. The ViewModel never receives the navigation state type.
 - Dependencies are created once at the app entry point (`AppDependencies`). The owner view creates its ViewModel from them.
 
 ### Data Flow

@@ -355,7 +355,7 @@ extension UserProfileViewModel {
 #endif
 ```
 
-The ViewModel does not navigate and holds no router. Editing the profile is a `NavigationLink(value:)` in the view. Apps on ARCNavigation inject a `Router` through the initializer; see [`mvvm-c.md`](../Architecture/mvvm-c.md).
+The ViewModel does not navigate and holds no router. Editing the profile is a `NavigationLink(value:)` in the view. When navigation depends on the result of async work, the ViewModel returns the outcome and the view navigates; see [Navigation After an Async Result](../Architecture/mvvm-c.md#navigation-after-an-async-result). Apps on ARCNavigation inject a `Router` through the initializer; see [`mvvm-c.md`](../Architecture/mvvm-c.md).
 
 ### ViewModel Best Practices
 

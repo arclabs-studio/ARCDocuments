@@ -184,7 +184,7 @@ Business rules live in Use Cases. A ViewModel holds presentation logic only.
 |---|---|---|
 | **Validation** | Business rules: "the user is active", "at most 100 favorites" | Input checks for immediate feedback: empty field, button enabled |
 | **Transformation** | Domain calculations: totals, discounts, rule-based filters | Shaping values for the screen: grouping into sections, choosing the state to show |
-| **Orchestration** | Combining repositories and steps that carry rules | Loading state, calling the Use Case, showing the error, navigating |
+| **Orchestration** | Combining repositories and steps that carry rules | Loading state, calling the Use Case, showing the error, reporting the outcome the view navigates on |
 | **Persistence** | Through a repository; with SwiftData the repository is a `ModelActor` | Never; a ViewModel does not touch a `ModelContext` |
 
 Display helpers live in `extension <Model>`.

@@ -144,6 +144,70 @@ The navigation state type:
 - `TabView` with `Tab`. Each tab owns its `NavigationStack`.
 - Sheets, alerts and confirmation dialogs use the native modifiers (`.sheet(item:)`, `.alert`, `.confirmationDialog`) driven by state.
 
+### Navigation After an Async Result
+
+Some navigation depends on the result of work: save and go back, sign in and continue. The ViewModel does the work and reports the outcome. The view navigates.
+
+```swift
+@MainActor
+@Observable
+final class EditBookViewModel {
+    var title: String
+    private(set) var isSaving = false
+    private(set) var saveFailed = false
+
+    private let bookID: Book.ID
+    private let updateBookUseCase: UpdateBookUseCaseProtocol
+
+    init(bookID: Book.ID,
+         title: String,
+         updateBookUseCase: UpdateBookUseCaseProtocol) {
+        self.bookID = bookID
+        self.title = title
+        self.updateBookUseCase = updateBookUseCase
+    }
+
+    /// Saves the book. Returns `true` when the save succeeded.
+    func save() async -> Bool {
+        isSaving = true
+        defer { isSaving = false }
+
+        do {
+            try await updateBookUseCase.execute(id: bookID, title: title)
+            return true
+        } catch {
+            saveFailed = true
+            return false
+        }
+    }
+}
+```
+
+```swift
+struct EditBookSaveButton: View {
+    @Environment(\.dismiss) private var dismiss
+    let viewModel: EditBookViewModel
+
+    var body: some View {
+        Button("Save") {
+            Task {
+                if await viewModel.save() {
+                    dismiss()
+                }
+            }
+        }
+        .disabled(viewModel.isSaving)
+    }
+}
+```
+
+- To go back, the view calls `dismiss`. `DismissAction` comes from the environment, so it exists only in a view.
+- To go forward, the view appends the route to the path it owns, or to the scene's navigation state type.
+- When a business rule decides the destination, the Use Case returns the value that carries the decision. The view maps that value to a route.
+- The ViewModel never receives the navigation state type, a path binding or a `DismissAction`.
+
+This is the pattern in Apple's samples: the view awaits the work and then calls `dismiss()`.
+
 ### Composition Root
 
 ```swift
@@ -174,7 +238,7 @@ struct LibraryApp: App {
 
 ### Testing
 
-ViewModel tests need no navigation double: a ViewModel does not navigate. The route type is a plain value, so URL parsing and any path logic are tested as values.
+ViewModel tests need no navigation double: a ViewModel does not navigate. A test for navigation after an async result asserts the outcome the ViewModel returns. The route type is a plain value, so URL parsing and any path logic are tested as values.
 
 ```swift
 @Test("A book link opens the book route")
@@ -348,6 +412,7 @@ struct EditProfileViewModelTests {
 - [ ] Routes are `Hashable` values with no `view()` method
 - [ ] `NavigationLink(value:)` and `navigationDestination(for:)`
 - [ ] A navigation state type exists only when deep links or state restoration need it
+- [ ] Navigation after an async result: the ViewModel returns the outcome and the view navigates
 - [ ] No coordinator that builds views or holds dependencies
 
 ### Apps on ARCNavigation
@@ -360,6 +425,7 @@ struct EditProfileViewModelTests {
 ## Further Reading
 
 - [NavigationStack](https://developer.apple.com/documentation/swiftui/navigationstack)
+- [DismissAction](https://developer.apple.com/documentation/swiftui/dismissaction)
 - [Migrating to new navigation types](https://developer.apple.com/documentation/swiftui/migrating-to-new-navigation-types)
 - [ARCNavigation](https://github.com/arclabs-studio/ARCNavigation)
 - [`Layers/presentation.md`](../Layers/presentation.md)
