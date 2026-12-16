@@ -87,7 +87,7 @@ release/1.2.0
 | `hotfix/` | Critical production fixes | `main` | `main` + `develop` |
 | `docs/` | Documentation | `develop` | `develop` |
 | `spike/` | Experiments | any | optional |
-| `release/` | Release prep | `develop` | `main` + `develop` |
+| `release/` | Release prep (apps only) | `develop` | `main` + `develop` |
 
 ### Git Flow
 
@@ -106,6 +106,9 @@ develop <--------- (integration branch)
   |
 feature/ARC-123-search <- (feature development)
 ```
+
+The diagram shows an app release. ARC packages do not use `release/*`: the release is a PR
+`develop → main` plus an annotated tag on `main`.
 
 ### Workflow Commands
 

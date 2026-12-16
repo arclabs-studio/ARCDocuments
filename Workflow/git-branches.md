@@ -112,7 +112,7 @@ hotfix/ARC-245-payment-failure
 
 **Rules**:
 - Always stable and deployable
-- Only receives merges from `hotfix/*` or `release/*`
+- Only receives merges from `hotfix/*`, from `release/*` (apps) or from the release PR `develop → main` (packages)
 - Protected branch (requires PR)
 - Tagged with version numbers
 - Triggers production deployment
@@ -144,7 +144,9 @@ hotfix/ARC-245-payment-failure
 
 ### Release Branches
 
-Preparing a new production release:
+**Apps only.** ARC packages do not use `release/*`: see "Package Releases" below.
+
+Preparing a new production release of an app:
 ```
 release/<version>
 ```
@@ -190,6 +192,17 @@ git merge --no-ff release/1.2.0
 # Delete release branch
 git branch -d release/1.2.0
 ```
+
+### Package Releases
+
+ARC packages (iOS and Android) release without a `release/*` branch:
+
+1. Update `CHANGELOG.md` and the version on `develop`, through a PR like any other change
+2. Open the release PR `develop → main`
+3. After the merge, create an annotated tag on `main`: `git tag -a v1.2.0 -m "Release version 1.2.0"`
+
+Consumers pin tags, never branches. The `arc-release-orchestrator` agent prepares the release
+PR; `/arc-release` creates the tag and the GitHub release after the merge.
 
 ### Spike (Experiment) Branches
 
