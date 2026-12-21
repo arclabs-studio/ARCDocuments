@@ -885,6 +885,11 @@ Logging:
 ```
 
 ### Command Line Archive
+
+> CLI path, for CI scripts only. Agents never archive from the shell: distribution goes
+> through Xcode Cloud (see the `arc-xcode-cloud` skill), and every other Xcode-driven
+> operation goes through the Xcode MCP (see the `arc-mcp-xcode` skill).
+
 ```bash
 #!/bin/bash
 # archive.sh

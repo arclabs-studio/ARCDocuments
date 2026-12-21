@@ -112,7 +112,7 @@ hotfix/ARC-245-payment-failure
 
 **Rules**:
 - Always stable and deployable
-- Only receives merges from `hotfix/*` or `release/*`
+- Only receives merges from `hotfix/*`, from `release/*` (apps) or from the release PR `develop → main` (packages)
 - Protected branch (requires PR)
 - Tagged with version numbers
 - Triggers production deployment
@@ -144,7 +144,9 @@ hotfix/ARC-245-payment-failure
 
 ### Release Branches
 
-Preparing a new production release:
+**Apps only.** ARC packages do not use `release/*`: see "Package Releases" below.
+
+Preparing a new production release of an app:
 ```
 release/<version>
 ```
@@ -190,6 +192,17 @@ git merge --no-ff release/1.2.0
 # Delete release branch
 git branch -d release/1.2.0
 ```
+
+### Package Releases
+
+ARC packages (iOS and Android) release without a `release/*` branch:
+
+1. Update `CHANGELOG.md` and the version on `develop`, through a PR like any other change
+2. Open the release PR `develop → main`
+3. After the merge, create an annotated tag on `main`: `git tag -a v1.2.0 -m "Release version 1.2.0"`
+
+Consumers pin tags, never branches. The `arc-release-orchestrator` agent prepares the release
+PR; `/arc-release` creates the tag and the GitHub release after the merge.
 
 ### Spike (Experiment) Branches
 
@@ -324,7 +337,7 @@ git commit -m "feat(search): implement basic search"
 # Appears in Linear issue ARC-123 timeline
 
 # PR title includes issue
-# "Feature/ARC-123: Restaurant Search Implementation"
+# "[FEATURE][ARC-123] Restaurant Search Implementation"
 # Automatically links to Linear
 ```
 
@@ -362,8 +375,8 @@ git merge develop
 
 ### Completing a Branch
 ```bash
-# 1. Ensure all tests pass
-swift test
+# 1. Ensure all tests pass: run them through the Xcode MCP (see the arc-mcp-xcode skill).
+#    The CLI (swift test / xcodebuild test) is for CI, or when the user asks for it by name.
 
 # 2. Ensure code quality
 swiftlint
@@ -431,6 +444,9 @@ git push origin --delete feature/ARC-123-restaurant-search
 - `[CATEGORY]` is **mandatory** — one of: `FEATURE`, `BUGFIX`, `HOTFIX`, `DOCS`, `CHORE`.
 - `[TICKET-ID]` is **optional** — omit it when there is no ticket.
 
+The `github_create_pr` tool of the `arc-workflow` MCP builds the prefix from the branch type
+and the ticket id. Pass it the plain title only; a hand-written prefix would be doubled.
+
 ### Examples
 ```
 [FEATURE][ARC-123] Add restaurant search
@@ -493,7 +509,7 @@ git push
 
 # 3. Create PR when ready
 # GitHub: Create Pull Request
-# Title: "Feature/ARC-123: Restaurant Search Implementation"
+# Title: "[FEATURE][ARC-123] Restaurant Search Implementation"
 # Base: develop
 
 # 4. Address review feedback

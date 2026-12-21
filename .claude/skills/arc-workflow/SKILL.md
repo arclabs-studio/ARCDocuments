@@ -87,7 +87,7 @@ release/1.2.0
 | `hotfix/` | Critical production fixes | `main` | `main` + `develop` |
 | `docs/` | Documentation | `develop` | `develop` |
 | `spike/` | Experiments | any | optional |
-| `release/` | Release prep | `develop` | `main` + `develop` |
+| `release/` | Release prep (apps only) | `develop` | `main` + `develop` |
 
 ### Git Flow
 
@@ -106,6 +106,9 @@ develop <--------- (integration branch)
   |
 feature/ARC-123-search <- (feature development)
 ```
+
+The diagram shows an app release. ARC packages do not use `release/*`: the release is a PR
+`develop → main` plus an annotated tag on `main`.
 
 ### Workflow Commands
 
@@ -170,7 +173,8 @@ Format: `[CATEGORY][TICKET-ID] Title` — `[CATEGORY]` mandatory
 ### When to Enter Plan Mode
 
 Enter Plan Mode when:
-- Feature is **complex** (touches multiple layers/files)
+- The task touches **3 or more files**
+- The task touches **schemas, auth, payments, concurrency or navigation**, whatever its size
 - Requirements are **ambiguous**
 - Multiple **architectural approaches** are valid
 - **Trade-offs** need evaluation
@@ -182,7 +186,8 @@ Enter Plan Mode when:
 2. **Ask Clarifying Questions** (4-6 questions)
 3. **Draft Step-by-Step Plan** with files/types
 4. **Get Approval** before implementing
-5. **Progress Updates** after each phase
+5. **Persist the Plan** (repo Markdown, an ADR in `docs/migrations/`, or the Linear issue): plans do not survive the session
+6. **Progress Updates** after each phase
 
 ## References
 

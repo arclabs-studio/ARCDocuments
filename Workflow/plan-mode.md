@@ -18,7 +18,9 @@ Plan Mode ensures:
 
 ### Automatic Triggers (Always Enter Plan Mode)
 
-1. **Complex Features** (touches multiple layers/files)
+1. **Three or More Files, or a Sensitive Area**
+   - The task touches 3 or more files
+   - The task touches schemas, auth, payments, concurrency or navigation, whatever its size
    - "Add user authentication system"
    - "Implement restaurant search with filters"
    - "Create offline sync functionality"
@@ -47,7 +49,8 @@ Plan Mode ensures:
 
 ```
 Is this task...
-├─ Complex (>3 files, multiple layers)? → Plan Mode
+├─ Touches 3+ files? → Plan Mode
+├─ Touches schemas, auth, payments, concurrency or navigation? → Plan Mode
 ├─ Ambiguous (missing details)? → Plan Mode
 ├─ Architectural decision? → Plan Mode
 ├─ Has trade-offs to discuss? → Plan Mode
@@ -81,7 +84,7 @@ Is this task...
 - "Which layer should this feature live in?"
 - "Should this be a new Use Case or extend existing one?"
 - "Do we need a new Repository or can we use existing?"
-- "How does this integrate with ARCNavigation?"
+- "How does this fit the app's navigation?"
 
 #### 2. Scope Questions
 - "What's in scope for this iteration?"
@@ -162,7 +165,18 @@ Present plan with:
 
 **Wait for explicit approval** before implementing.
 
-### Phase 5: Implementation with Progress Updates
+### Phase 5: Persist the Plan
+
+Plans are the agent's external memory and do not survive the session. Once the plan is
+approved, write it where the next session can read it:
+
+- **Repo Markdown** for a feature plan that lives with the code
+- **An ADR in `docs/migrations/`** for a schema change or a migration
+- **The Linear issue** when the work is tracked there
+
+Update the persisted plan when the plan changes (see "Adapting the Plan").
+
+### Phase 6: Implementation with Progress Updates
 
 After each phase:
 1. **Announce completion** - "✅ Completed Step 1: Created User entity"
@@ -321,27 +335,16 @@ with the revised plan?"
 - Single layer
 - Clear requirements
 - No architectural decisions
-- < 100 lines of code
+- No schema, auth, payments, concurrency or navigation change
 
 **Example**: "Add a computed property to User entity"
 
-### Medium (Consider Plan Mode)
-- 3-5 files
-- 2 layers (e.g., Presentation + Domain)
-- Some ambiguity
-- Minor architectural considerations
-- 100-300 lines of code
+### Plan Mode (Always)
+- 3 or more files, or
+- Any change to schemas, auth, payments, concurrency or navigation, or
+- Ambiguous requirements, architectural decisions or trade-offs to discuss
 
-**Example**: "Add user profile editing"
-
-### Complex (Always Plan Mode)
-- 6+ files
-- All 3 layers
-- Multiple ambiguities
-- Significant architectural decisions
-- > 300 lines of code
-
-**Example**: "Implement offline sync with conflict resolution"
+**Examples**: "Add user profile editing", "Implement offline sync with conflict resolution"
 
 ---
 

@@ -137,11 +137,11 @@ Structure your final review as follows:
 Before shipping, verify:
 
 ### Unit/Package Tests
-- [ ] Run tests: `swift test` or `xcodebuild test`
+- [ ] Run tests through the Xcode MCP (`RunAllTests`; see the `arc-mcp-xcode` skill). Use the CLI only when the user asks for it by name
 - [ ] Coverage meets threshold (minimum 80% in packages and apps; packages target 100%)
 
 ### Code Style
-- [ ] Zero compiler warnings (`make build` or `swift build` outputs no warnings)
+- [ ] Zero compiler warnings (Xcode MCP `BuildProject`, then `GetBuildLog`, reports no warnings)
 - [ ] No forbidden APIs (`grep -rn "DateFormatter\|addObserver.*selector:\|nonisolated(unsafe)\|DispatchQueue\.main" Sources/`)
 
 ### Thread Safety

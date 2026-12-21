@@ -8,13 +8,38 @@
 
 | Source | Focus | Philosophy |
 |--------|-------|------------|
+| **ARC doctrine** | Binding rules per area, shipped by ARCAgentStack | Binding - read before working in the area; wins on conflict |
 | **ARC Labs** | Architecture, workflow, quality | Prescriptive - MVVM+C, native navigation, Clean Architecture |
 | **Axiom** | iOS APIs, diagnostics, performance | Agnóstico - Apple official patterns, comprehensive coverage |
 | **Van der Lee** | Education, deep dives | Agnóstico - Teaching concepts, best practices |
 
 ---
 
+## Doctrine Skills (Binding, Read First)
+
+The doctrine skills ship with ARCAgentStack, not with this repository. They are the binding
+ruleset for their area: read the skill **before** working in it. When a doctrine skill and
+any other skill in this index disagree, the doctrine skill wins. The other skills still
+apply for API detail and diagnostics.
+
+| Problem involves… | Doctrine skill |
+|---|---|
+| Any SwiftUI view, screen, form, list, navigation, toolbar, preview | `swiftui-doctrine` |
+| Apple HIG, design review, Liquid Glass, iPad idiom, platform rules | `swiftui-doctrine` → `references/platform-rules-ios27.md` |
+| async/await, Task, actor, Sendable, isolation, concurrency warnings | `swift-concurrency-strict` |
+| Labels, VoiceOver, Dynamic Type, contrast, closing a screen | `ios-accessibility-wcag` |
+| A legacy or deprecated API, or migrating old patterns | `swift-modern-apis` |
+| Writing or auditing any test, migrating XCTest | `swift-testing-doctrine` |
+| `@Model`, `ModelContainer`, `@Query`, migrations, widgets sharing data | `swiftdata-architecture` |
+| Auth, tokens, secrets, payments, logging, HTTPS | `apple-app-security` |
+| On-device LLM (Apple Intelligence, `@Generable`) | `foundation-models` |
+| Any Xcode build, test or preview operation | `arc-mcp-xcode` |
+
+---
+
 ## Quick Decision Guide
+
+Read the doctrine skill for the area first (table above), then:
 
 ```
 What do you need?                         → Primary Skill → Backup

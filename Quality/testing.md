@@ -698,7 +698,9 @@ iOS apps use `xcodebuild` instead of `swift test` for running tests. This sectio
 > **Preferred path:** for interactive local test runs use the Xcode MCP
 > (see the `arc-mcp-xcode` skill) — it drives the project's own Xcode
 > environment and avoids destination/signing setup. Use the raw `xcodebuild`
-> commands below only for headless/CI invocation or when the MCP is unavailable.
+> commands below only for headless/CI invocation, or when the user asks for the CLI by
+> name. If the MCP is unreachable, ask the user to open the project in Xcode; never fall
+> back to the CLI silently.
 
 ```bash
 # Basic test command
