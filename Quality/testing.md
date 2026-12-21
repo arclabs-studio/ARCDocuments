@@ -81,30 +81,30 @@ struct UserProfileTests {
     
     @Test("Loading user updates state")
     func loadingUserUpdatesState() async throws {
-        // Arrange
+        // Given
         let mockUseCase = MockGetUserProfileUseCase()
         mockUseCase.executeResult = .success(.mock)
         let viewModel = UserProfileViewModel(getUserUseCase: mockUseCase)
         
-        // Act
+        // When
         await viewModel.loadUser()
         
-        // Assert
+        // Then
         #expect(viewModel.user != nil)
         #expect(viewModel.isLoading == false)
     }
     
     @Test("Loading user with error shows error message")
     func loadingUserWithErrorShowsErrorMessage() async throws {
-        // Arrange
+        // Given
         let mockUseCase = MockGetUserProfileUseCase()
         mockUseCase.executeResult = .failure(TestError.networkError)
         let viewModel = UserProfileViewModel(getUserUseCase: mockUseCase)
         
-        // Act
+        // When
         await viewModel.loadUser()
         
-        // Assert
+        // Then
         #expect(viewModel.user == nil)
         #expect(viewModel.errorMessage != nil)
     }
@@ -128,7 +128,7 @@ struct UserTests {
     
     @Test("Valid user passes validation")
     func validUserPassesValidation() {
-        // Arrange
+        // Given
         let user = User(
             id: UUID(),
             email: "test@example.com",
@@ -137,13 +137,13 @@ struct UserTests {
             createdAt: Date()
         )
         
-        // Assert
+        // Then
         #expect(user.isValid == true)
     }
     
     @Test("User with empty email fails validation")
     func userWithEmptyEmailFailsValidation() {
-        // Arrange
+        // Given
         let user = User(
             id: UUID(),
             email: "",
@@ -152,26 +152,8 @@ struct UserTests {
             createdAt: Date()
         )
         
-        // Assert
+        // Then
         #expect(user.isValid == false)
-    }
-    
-    @Test("Display name returns formatted name")
-    func displayNameReturnsFormattedName() {
-        // Arrange
-        let user = User(
-            id: UUID(),
-            email: "test@example.com",
-            name: "John Doe",
-            avatarURL: nil,
-            createdAt: Date()
-        )
-        
-        // Act
-        let displayName = user.displayName
-        
-        // Assert
-        #expect(displayName == "John Doe")
     }
 }
 ```
@@ -191,29 +173,29 @@ struct GetUserProfileUseCaseTests {
     
     @Test("Execute with valid user ID returns user")
     func execute_withValidUserIdReturnsUser() async throws {
-        // Arrange
+        // Given
         let mockRepository = MockUserRepository()
         let expectedUser = User.mock
         mockRepository.getUserResult = .success(expectedUser)
         
         let useCase = GetUserProfileUseCase(userRepository: mockRepository)
         
-        // Act
+        // When
         let user = try await useCase.execute(userId: expectedUser.id)
         
-        // Assert
+        // Then
         #expect(user == expectedUser)
         #expect(mockRepository.getUserCalled == true)
     }
     
     @Test("Execute with invalid user ID throws error")
     func execute_withInvalidUserIdThrowsError() async throws {
-        // Arrange
+        // Given
         let mockRepository = MockUserRepository()
         let useCase = GetUserProfileUseCase(userRepository: mockRepository)
         let invalidId = try #require(UUID(uuidString: "00000000-0000-0000-0000-000000000000"))
         
-        // Act & Assert
+        // When / Then
         await #expect(throws: DomainError.invalidUserId) {
             try await useCase.execute(userId: invalidId)
         }
@@ -221,7 +203,7 @@ struct GetUserProfileUseCaseTests {
     
     @Test("Execute with inactive user throws error")
     func execute_withInactiveUserThrowsError() async throws {
-        // Arrange
+        // Given
         let mockRepository = MockUserRepository()
         var inactiveUser = User.mock
         inactiveUser.isActive = false
@@ -229,7 +211,7 @@ struct GetUserProfileUseCaseTests {
         
         let useCase = GetUserProfileUseCase(userRepository: mockRepository)
         
-        // Act & Assert
+        // When / Then
         await #expect(throws: DomainError.userInactive) {
             try await useCase.execute(userId: inactiveUser.id)
         }
@@ -237,16 +219,16 @@ struct GetUserProfileUseCaseTests {
     
     @Test("Execute calls repository with correct ID")
     func execute_callsRepositoryWithCorrectId() async throws {
-        // Arrange
+        // Given
         let mockRepository = MockUserRepository()
         mockRepository.getUserResult = .success(.mock)
         let useCase = GetUserProfileUseCase(userRepository: mockRepository)
         let userId = UUID()
         
-        // Act
+        // When
         _ = try await useCase.execute(userId: userId)
         
-        // Assert
+        // Then
         #expect(mockRepository.lastUserId == userId)
     }
 }
@@ -358,26 +340,14 @@ import Testing
 @MainActor
 struct UserProfileViewModelTests {
     
-    @Test("Initial state is correct")
-    func initialStateIsCorrect() {
-        // Arrange
-        let mockUseCase = MockGetUserProfileUseCase()
-        let viewModel = UserProfileViewModel(getUserUseCase: mockUseCase)
-        
-        // Assert
-        #expect(viewModel.user == nil)
-        #expect(viewModel.isLoading == false)
-        #expect(viewModel.errorMessage == nil)
-    }
-    
     @Test("Load user sets loading state")
     func loadUser_setsLoadingState() async {
-        // Arrange
+        // Given
         let mockUseCase = MockGetUserProfileUseCase()
         mockUseCase.executeDelay = 1.0  // Slow response
         let viewModel = UserProfileViewModel(getUserUseCase: mockUseCase)
         
-        // Act
+        // When
         Task {
             await viewModel.loadUser()
         }
@@ -385,22 +355,22 @@ struct UserProfileViewModelTests {
         // Wait a bit
         try? await Task.sleep(for: .milliseconds(100))
         
-        // Assert (while loading)
+        // Then (while loading)
         #expect(viewModel.isLoading == true)
     }
     
     @Test("Load user with success updates user and clears loading")
     func loadUser_withSuccessUpdatesUserAndClearsLoading() async {
-        // Arrange
+        // Given
         let mockUseCase = MockGetUserProfileUseCase()
         let expectedUser = User.mock
         mockUseCase.executeResult = .success(expectedUser)
         let viewModel = UserProfileViewModel(getUserUseCase: mockUseCase)
         
-        // Act
+        // When
         await viewModel.loadUser()
         
-        // Assert
+        // Then
         #expect(viewModel.user == expectedUser)
         #expect(viewModel.isLoading == false)
         #expect(viewModel.errorMessage == nil)
@@ -408,15 +378,15 @@ struct UserProfileViewModelTests {
     
     @Test("Load user with error shows error message")
     func loadUser_withErrorShowsErrorMessage() async {
-        // Arrange
+        // Given
         let mockUseCase = MockGetUserProfileUseCase()
         mockUseCase.executeResult = .failure(TestError.networkError)
         let viewModel = UserProfileViewModel(getUserUseCase: mockUseCase)
         
-        // Act
+        // When
         await viewModel.loadUser()
         
-        // Assert
+        // Then
         #expect(viewModel.user == nil)
         #expect(viewModel.isLoading == false)
         #expect(viewModel.errorMessage != nil)
@@ -424,17 +394,17 @@ struct UserProfileViewModelTests {
     
     @Test("Multiple load calls don't cause issues")
     func multipleLoadCallsDontCauseIssues() async {
-        // Arrange
+        // Given
         let mockUseCase = MockGetUserProfileUseCase()
         mockUseCase.executeResult = .success(.mock)
         let viewModel = UserProfileViewModel(getUserUseCase: mockUseCase)
         
-        // Act
+        // When
         await viewModel.loadUser()
         await viewModel.loadUser()
         await viewModel.loadUser()
         
-        // Assert
+        // Then
         #expect(viewModel.user != nil)
         #expect(viewModel.isLoading == false)
     }
@@ -536,13 +506,13 @@ struct EmailValidationTests {
         "valid_email@sub.domain.com"
     ])
     func validEmailsPassValidation(email: String) {
-        // Arrange
+        // Given
         let validator = EmailValidator()
         
-        // Act
+        // When
         let result = validator.validate(email)
         
-        // Assert
+        // Then
         #expect(result.isValid == true)
     }
     
@@ -554,13 +524,13 @@ struct EmailValidationTests {
         ""
     ])
     func invalidEmailsFailValidation(email: String) {
-        // Arrange
+        // Given
         let validator = EmailValidator()
         
-        // Act
+        // When
         let result = validator.validate(email)
         
-        // Assert
+        // Then
         #expect(result.isValid == false)
     }
 }
@@ -658,7 +628,7 @@ Before considering a feature complete:
 - [ ] Tests are deterministic (same result every time)
 - [ ] Tests are fast (no real network calls, no sleep unless testing delays)
 - [ ] Tests have clear names (describe what and why)
-- [ ] Tests follow Arrange-Act-Assert pattern
+- [ ] Tests follow Given-When-Then, with a `makeSUT()` factory
 
 ### Mocks
 - [ ] Mocks track method calls
@@ -676,13 +646,13 @@ Before considering a feature complete:
         /\
        /UI\       ← Few (deferred for now)
       /────\
-     /Integr\     ← Some (deferred for now)
+     /Integr\     ← Some (data pipeline: mocked transport, in-memory store)
     /────────\
    /   Unit   \   ← Many (focus here!)
   /────────────\
 ```
 
-**Current Focus**: Unit tests for maximum coverage
+**Current Focus**: Unit tests for Use Cases and ViewModels, plus pipeline tests for the Data Layer. UI tests are deferred.
 
 ### What to Test First (Priority)
 
