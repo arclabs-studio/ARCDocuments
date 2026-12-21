@@ -410,12 +410,12 @@ swiftlint lint --strict
 # 2. Run SwiftFormat check
 swiftformat --lint .
 
-# 3. Run tests
-swift test
-
-# 4. Check commit message format
+# 3. Check commit message format
 # (implemented in commit-msg hook)
 ```
+
+The hooks do not run tests. Test gating belongs in CI; locally, agents run tests through
+the Xcode MCP (see the `arc-mcp-xcode` skill).
 
 ### Commit Message Validation
 ```bash

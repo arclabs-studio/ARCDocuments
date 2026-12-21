@@ -97,10 +97,10 @@ ARCStorage/
 │       │   └── SwiftDataIntegrationTests.swift
 │       └── Mocks/
 │           └── MockStorageProvider.swift
-├── Example/                          # Example Demo App (standalone Xcode project)
-│   └── ExampleApp/
-│       ├── ExampleApp.xcodeproj      # Independent Xcode project
-│       ├── ExampleApp/
+├── Examples/                         # Demo app (standalone Xcode project)
+│   └── ARCStorageDemoApp/
+│       ├── ARCStorageDemoApp.xcodeproj   # Independent Xcode project
+│       ├── ARCStorageDemoApp/
 │       │   ├── App.swift
 │       │   └── ContentView.swift
 │       └── README.md
@@ -110,7 +110,7 @@ ARCStorage/
         └── GettingStarted.md
 ```
 
-**Note**: The Example folder contains a standalone Xcode project (`.xcodeproj`), NOT an executable target in `Package.swift`. See [packages.md](https://github.com/arclabs-studio/ARCKnowledge/blob/main/Projects/packages.md#-example-demo-apps) for detailed guidelines.
+**Note**: The `Examples/` folder contains a standalone Xcode project (`.xcodeproj`), NOT an executable target in `Package.swift`. See [packages.md](https://github.com/arclabs-studio/ARCKnowledge/blob/main/Projects/packages.md#-example-demo-apps) for detailed guidelines.
 
 ---
 
@@ -335,6 +335,12 @@ cd ARCNewPackage
 ---
 
 ## Building and Testing
+
+> **Agents build and test through the Xcode MCP** (`BuildProject`, `RunAllTests`,
+> `RunSomeTests`; see the `arc-mcp-xcode` skill), with the `Package.swift` open in Xcode.
+> The commands below are the CLI path: for CI, Makefiles, or when the user asks for the
+> CLI by name. If the MCP is unreachable, ask the user to open the package in Xcode;
+> never fall back to the CLI silently.
 
 ### Build Package
 ```bash

@@ -191,6 +191,7 @@ class RestaurantViewModel: ObservableObject {
 
 ```swift
 // ✅ ARC Labs standard
+@MainActor
 @Observable
 final class RestaurantViewModel {
     var restaurants: [Restaurant] = []
@@ -251,25 +252,6 @@ func loadData() async {
 ```
 
 **Why**: Swift 6 concurrency is safer and more expressive.
-
-#### ❌ Unnecessary: `@MainActor` in new projects
-
-```swift
-// ❌ AI-generated (redundant in new projects)
-@MainActor
-class ContentView: View {
-    // ...
-}
-```
-
-```swift
-// ✅ ARC Labs standard (implicit in iOS 17+)
-struct ContentView: View {
-    // Main actor isolation is automatic
-}
-```
-
-**Why**: New app projects have main actor isolation by default.
 
 #### ❌ Old: `Task.sleep(nanoseconds:)`
 
@@ -432,6 +414,7 @@ enum RestaurantError: Error { }
 struct RestaurantView: View { }
 
 // RestaurantViewModel.swift
+@MainActor
 @Observable
 final class RestaurantViewModel { }
 
@@ -584,7 +567,7 @@ When reviewing AI-generated code, systematically check:
 ### Concurrency
 - [ ] `async/await` instead of `DispatchQueue.main.async`
 - [ ] `Task.sleep(for:)` instead of nanoseconds
-- [ ] No unnecessary `@MainActor` annotations
+- [ ] App ViewModels are `@MainActor @Observable final class`; Use Cases and Repositories carry no `@MainActor`
 
 ### Code Organization
 - [ ] One type per file

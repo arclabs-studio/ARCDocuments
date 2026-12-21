@@ -59,7 +59,7 @@ ARCPackageName/
 ├── Tests/
 │   └── ARCPackageNameTests/
 │       └── [tests]
-├── Example/                   # Demo app (Xcode project independiente, ver packages.md)
+├── Examples/                  # Demo app (standalone Xcode project, see packages.md)
 │   └── ARCPackageNameDemoApp/
 │       └── ARCPackageNameDemoApp.xcodeproj
 └── Documentation.docc/        # Documentación DocC
@@ -144,8 +144,7 @@ Sources/
     │   ├── Protocols/
     │   │   └── Themeable.swift
     │   ├── Extensions/
-    │   │   ├── View+Styling.swift
-    │   │   └── Color+Hex.swift
+    │   │   └── View+Styling.swift
     │   └── Utilities/
     │       └── LayoutCalculator.swift
     │

@@ -57,7 +57,7 @@ ARCPackageName/
 │       ├── Unit/
 │       ├── Integration/
 │       └── Helpers/Mocks/
-├── Example/                   # Demo app (standalone Xcode project, optional)
+├── Examples/                  # Demo app (standalone Xcode project, optional)
 │   └── ARCPackageNameDemoApp/
 │       └── ARCPackageNameDemoApp.xcodeproj
 └── Documentation.docc/
@@ -114,6 +114,13 @@ ARCPackageName/
 - SwiftUI navigation abstraction
 - Testable navigation flows
 - Zero dependencies
+
+**ARCPurchasing** - In-app purchase management
+- Protocol-based abstraction over RevenueCat SDK
+- `ARCPurchasingUI` module with paywall views and modifiers (`ARCPaywallView`, `.presentARCPaywall`, `.presentARCPaywallIfNeeded`, `.arcPaywallFooter`)
+- `PurchaseAnalytics` protocol for purchase funnel instrumentation
+- Full `MockPurchaseProvider` support for testing without RevenueCat
+- See `Monetization/` knowledge section for cross-app patterns
 
 **ARCNetworking**: Use when app needs:
 - Network connectivity
@@ -198,7 +205,7 @@ let package = Package(
             dependencies: ["ARCPackageName"],
             path: "Tests/ARCPackageNameTests"
         )
-        // Note: Demo apps are standalone Xcode projects in Example/ folder
+        // Note: Demo apps are standalone Xcode projects in Examples/ folder
         // NOT executable targets in Package.swift
     ],
 
@@ -212,8 +219,8 @@ let package = Package(
 
 | Requirement | Value | Rationale |
 |-------------|-------|-----------|
-| Swift Tools | 6.0+ | Modern Swift features, strict concurrency |
-| iOS Target | 17+ | Latest platform APIs, SwiftData support |
+| Swift Tools | 6.2 (existing packages: 6.0+) | Modern Swift features, strict concurrency |
+| iOS Target | 26 (existing packages: 18+) | Latest platform APIs, SwiftData support |
 | Concurrency | Strict | Thread-safe by default |
 | Dependencies | Minimal | Reduce coupling, prefer ARC packages |
 
@@ -230,8 +237,8 @@ Every package **MUST** include:
 
 [One-line description]
 
-![Swift](https://img.shields.io/badge/Swift-6.0-orange.svg)
-![Platform](https://img.shields.io/badge/platforms-iOS%2017%2B-blue.svg)
+![Swift](https://img.shields.io/badge/Swift-6.2-orange.svg)
+![Platform](https://img.shields.io/badge/platforms-iOS%2026%2B-blue.svg)
 ![License](https://img.shields.io/badge/license-MIT-lightgrey.svg)
 
 ## Features
@@ -270,7 +277,7 @@ Full documentation available at [link to DocC site]
 
 ## Example App
 
-See `Example/` folder for a standalone demo Xcode project.
+See `Examples/` folder for a standalone demo Xcode project.
 
 ## License
 
@@ -553,7 +560,7 @@ ARCPackageName/
 │   └── ARCPackageName/
 ├── Tests/
 │   └── ARCPackageNameTests/
-├── Example/                   # Example app folder (separate from package)
+├── Examples/                  # Example app folder (separate from package)
 │   └── ARCPackageNameDemoApp/
 │       ├── ARCPackageNameDemoApp.xcodeproj   # Standalone Xcode project
 │       ├── ARCPackageNameDemoApp/
@@ -566,7 +573,7 @@ ARCPackageName/
 
 ### Key Rules
 
-1. **Standalone Xcode Project** - The Example App must be a `.xcodeproj` (or `.xcworkspace`) inside the `Example/` folder, completely independent from the package
+1. **Standalone Xcode Project** - The Example App must be a `.xcodeproj` (or `.xcworkspace`) inside the `Examples/` folder, completely independent from the package
 
 2. **NOT an Executable Target** - Never add executable targets to `Package.swift`. The package should only expose library products:
    ```swift
@@ -601,7 +608,7 @@ ARCPackageName/
 ### Example App Xcode Project Setup
 
 1. Create a new iOS App in Xcode
-2. Save it inside `Example/ExampleApp/`
+2. Save it inside `Examples/ARCPackageNameDemoApp/`
 3. Add the parent package as a local dependency:
    - File → Add Package Dependencies → Add Local...
    - Select the package root folder (where `Package.swift` lives)
@@ -853,7 +860,7 @@ Before releasing a package, verify:
 ### Example Demo App (if applicable)
 - [ ] Example App is standalone Xcode project (`.xcodeproj`)
 - [ ] Example App is NOT an executable target in `Package.swift`
-- [ ] Example App is located in `Example/` folder
+- [ ] Example App is located in `Examples/` folder
 - [ ] Example App includes README with setup instructions
 
 ---
@@ -887,7 +894,7 @@ let package = Package(
         .testTarget(name: "ARCUIComponentsTests", dependencies: ["ARCUIComponents"])
     ]
 )
-// Example App lives in Example/ExampleApp/ExampleApp.xcodeproj
+// The demo app lives in Examples/ARCUIComponentsDemoApp/ARCUIComponentsDemoApp.xcodeproj
 ```
 
 ### Mistake 2: Including Business Logic
@@ -912,11 +919,11 @@ public protocol Validator {
 
 ```swift
 // ❌ WRONG: Package knows about app
-import FavResApp
+import MyApp
 
 public struct Logger {
     func log(_ message: String) {
-        FavResApp.shared.handleLog(message)
+        MyApp.shared.handleLog(message)
     }
 }
 

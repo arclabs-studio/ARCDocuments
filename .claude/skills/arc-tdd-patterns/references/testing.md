@@ -13,21 +13,44 @@
 3. **Tests catch regressions** - Prevent fixed bugs from returning
 4. **Tests drive design** - Hard-to-test code is poorly designed code
 
+### What Makes a Test Real
+
+The binding doctrine is the `swift-testing-doctrine` skill. Read it before writing or auditing any test. On conflict with this guide, the skill wins.
+
+**The single principle.** A test verifies observable behavior of production code against an oracle independent of that code: fixture content, an external requirement, a separate calculation. If the assertion derives from the same line you wrote in production, it is not a test.
+
+**If a test would pass whenever the code compiles, delete it.** The compiler already guarantees types, enum exhaustiveness, conformances and that fields exist.
+
+**The gate.** Five questions before writing any test. All must be yes:
+
+1. Does it execute production code, not just build or read a value?
+2. Is the oracle independent of the code under test?
+3. Could it fail from a behavior change that still compiles?
+4. Does it assert observable behavior (a result or an effect), not structure?
+5. Does the mock seam exist in production by design (protocol and injection, `URLProtocol` for the network)?
+
 ### Coverage Requirements
 
-| Project Type | Minimum Coverage | Target |
-|--------------|-----------------|--------|
-| **Swift Packages** | 80% | 100% |
-| **iOS Apps** | 60% | 80% |
+CI fails below 80% in packages and apps. Packages target 100% and CI warns below it.
+
+Coverage is a floor, not a goal. A tautological test that lifts the number still fails the gate and is deleted.
 
 ### What to Test
 
 ✅ **ALWAYS Test**:
-- ViewModels (state management, business logic coordination)
-- Use Cases (business logic, validation, edge cases)
-- Repositories (data access, caching, error handling)
-- Entities (validation, computed properties)
-- Utilities (formatters, validators, extensions)
+- ViewModels (state transitions, presentation logic, calls to Use Cases)
+- Use Cases (business rules, validation, edge cases)
+- Repositories (the real pipeline: fetch, decode, map, persist, with mocked transport)
+- Entities (validation rules, computed values that carry a rule)
+- Utilities (validators, extensions with logic)
+
+❌ **NEVER Write** (the compiler or the framework already guarantees it):
+- `allCases.count == N`, or that an enum contains a case
+- Decoding a DTO and checking each field against the same JSON
+- `Foo(name: "Ana").name == "Ana"`
+- `errorDescription` is not empty
+- Mapper round-trips that repeat the mapper
+- `URLRequest` construction asserts that copy the same literal
 
 ❌ **DON'T Test** (for now):
 - SwiftUI Views (UI testing deferred)
@@ -58,30 +81,30 @@ struct UserProfileTests {
     
     @Test("Loading user updates state")
     func loadingUserUpdatesState() async throws {
-        // Arrange
+        // Given
         let mockUseCase = MockGetUserProfileUseCase()
         mockUseCase.executeResult = .success(.mock)
         let viewModel = UserProfileViewModel(getUserUseCase: mockUseCase)
         
-        // Act
+        // When
         await viewModel.loadUser()
         
-        // Assert
+        // Then
         #expect(viewModel.user != nil)
         #expect(viewModel.isLoading == false)
     }
     
     @Test("Loading user with error shows error message")
     func loadingUserWithErrorShowsErrorMessage() async throws {
-        // Arrange
+        // Given
         let mockUseCase = MockGetUserProfileUseCase()
         mockUseCase.executeResult = .failure(TestError.networkError)
         let viewModel = UserProfileViewModel(getUserUseCase: mockUseCase)
         
-        // Act
+        // When
         await viewModel.loadUser()
         
-        // Assert
+        // Then
         #expect(viewModel.user == nil)
         #expect(viewModel.errorMessage != nil)
     }
@@ -98,14 +121,14 @@ struct UserProfileTests {
 
 ```swift
 import Testing
-@testable import FavRes
+@testable import MyApp
 
 @Suite("User Entity Tests")
 struct UserTests {
     
     @Test("Valid user passes validation")
     func validUserPassesValidation() {
-        // Arrange
+        // Given
         let user = User(
             id: UUID(),
             email: "test@example.com",
@@ -114,13 +137,13 @@ struct UserTests {
             createdAt: Date()
         )
         
-        // Assert
+        // Then
         #expect(user.isValid == true)
     }
     
     @Test("User with empty email fails validation")
     func userWithEmptyEmailFailsValidation() {
-        // Arrange
+        // Given
         let user = User(
             id: UUID(),
             email: "",
@@ -129,26 +152,8 @@ struct UserTests {
             createdAt: Date()
         )
         
-        // Assert
+        // Then
         #expect(user.isValid == false)
-    }
-    
-    @Test("Display name returns formatted name")
-    func displayNameReturnsFormattedName() {
-        // Arrange
-        let user = User(
-            id: UUID(),
-            email: "test@example.com",
-            name: "John Doe",
-            avatarURL: nil,
-            createdAt: Date()
-        )
-        
-        // Act
-        let displayName = user.displayName
-        
-        // Assert
-        #expect(displayName == "John Doe")
     }
 }
 ```
@@ -161,36 +166,36 @@ struct UserTests {
 
 ```swift
 import Testing
-@testable import FavRes
+@testable import MyApp
 
 @Suite("Get User Profile Use Case Tests")
 struct GetUserProfileUseCaseTests {
     
     @Test("Execute with valid user ID returns user")
     func execute_withValidUserIdReturnsUser() async throws {
-        // Arrange
+        // Given
         let mockRepository = MockUserRepository()
         let expectedUser = User.mock
         mockRepository.getUserResult = .success(expectedUser)
         
         let useCase = GetUserProfileUseCase(userRepository: mockRepository)
         
-        // Act
+        // When
         let user = try await useCase.execute(userId: expectedUser.id)
         
-        // Assert
+        // Then
         #expect(user == expectedUser)
         #expect(mockRepository.getUserCalled == true)
     }
     
     @Test("Execute with invalid user ID throws error")
     func execute_withInvalidUserIdThrowsError() async throws {
-        // Arrange
+        // Given
         let mockRepository = MockUserRepository()
         let useCase = GetUserProfileUseCase(userRepository: mockRepository)
-        let invalidId = UUID(uuidString: "00000000-0000-0000-0000-000000000000")!
+        let invalidId = try #require(UUID(uuidString: "00000000-0000-0000-0000-000000000000"))
         
-        // Act & Assert
+        // When / Then
         await #expect(throws: DomainError.invalidUserId) {
             try await useCase.execute(userId: invalidId)
         }
@@ -198,7 +203,7 @@ struct GetUserProfileUseCaseTests {
     
     @Test("Execute with inactive user throws error")
     func execute_withInactiveUserThrowsError() async throws {
-        // Arrange
+        // Given
         let mockRepository = MockUserRepository()
         var inactiveUser = User.mock
         inactiveUser.isActive = false
@@ -206,7 +211,7 @@ struct GetUserProfileUseCaseTests {
         
         let useCase = GetUserProfileUseCase(userRepository: mockRepository)
         
-        // Act & Assert
+        // When / Then
         await #expect(throws: DomainError.userInactive) {
             try await useCase.execute(userId: inactiveUser.id)
         }
@@ -214,16 +219,16 @@ struct GetUserProfileUseCaseTests {
     
     @Test("Execute calls repository with correct ID")
     func execute_callsRepositoryWithCorrectId() async throws {
-        // Arrange
+        // Given
         let mockRepository = MockUserRepository()
         mockRepository.getUserResult = .success(.mock)
         let useCase = GetUserProfileUseCase(userRepository: mockRepository)
         let userId = UUID()
         
-        // Act
+        // When
         _ = try await useCase.execute(userId: userId)
         
-        // Assert
+        // Then
         #expect(mockRepository.lastUserId == userId)
     }
 }
@@ -233,99 +238,93 @@ struct GetUserProfileUseCaseTests {
 
 ### 3. Testing Repositories (Data Layer)
 
-**Purpose**: Verify data access, caching, and error handling
+**Purpose**: Verify the data pipeline by its effect
+
+Run the real production pipeline (fetch → decode → map → persist). Mock only the transport, through `URLProtocol` and fixture files, and use an in-memory `ModelContainer`. The oracle is the content of the fixture.
+
+Do not replace both data sources with mocks and assert `saveCalled == true`: that test repeats the wiring of the repository and passes whenever the code compiles. Decoding and mapping need no tests of their own. If either broke, the count below would not match the fixture.
+
+**Transport mock (test target).** The seam is the `URLSession` injected into `APIClient`:
 
 ```swift
-import Testing
-@testable import FavRes
+import Foundation
 
-@Suite("User Repository Tests")
-struct UserRepositoryTests {
-    
-    @Test("Get user with cached data returns cached user without network call")
-    func getUser_withCachedDataReturnsCachedUser() async throws {
-        // Arrange
-        let mockRemote = MockUserRemoteDataSource()
-        let mockLocal = MockUserLocalDataSource()
-        let cachedUser = UserDTO.mock
-        mockLocal.getUserResult = .success(cachedUser)
-        
-        let repository = UserRepositoryImpl(
-            remoteDataSource: mockRemote,
-            localDataSource: mockLocal
-        )
-        
-        // Act
-        let user = try await repository.getUser(by: UUID(uuidString: cachedUser.id)!)
-        
-        // Assert
-        #expect(mockLocal.getUserCalled == true)
-        #expect(mockRemote.fetchUserCalled == false)  // Should NOT call remote
-        #expect(user.id.uuidString == cachedUser.id)
+final class FixtureURLProtocol: URLProtocol {
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+    override func startLoading() {
+        // `/restaurants` answers with `restaurants.json`.
+        // `Bundle.module` in a package test target; the test bundle in an app test target.
+        guard let url = request.url,
+              let fixture = Bundle.module.url(forResource: url.lastPathComponent, withExtension: "json"),
+              let data = try? Data(contentsOf: fixture),
+              let response = HTTPURLResponse(url: url,
+                                             statusCode: 200,
+                                             httpVersion: nil,
+                                             headerFields: nil) else {
+            client?.urlProtocol(self, didFailWithError: URLError(.badServerResponse))
+            return
+        }
+
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: data)
+        client?.urlProtocolDidFinishLoading(self)
     }
-    
-    @Test("Get user without cache fetches from remote and caches")
-    func getUser_withoutCacheFetchesFromRemoteAndCaches() async throws {
-        // Arrange
-        let mockRemote = MockUserRemoteDataSource()
-        let mockLocal = MockUserLocalDataSource()
-        let remoteUser = UserDTO.mock
-        mockRemote.fetchUserResult = .success(remoteUser)
-        mockLocal.getUserResult = .failure(CacheError.notFound)
-        
-        let repository = UserRepositoryImpl(
-            remoteDataSource: mockRemote,
-            localDataSource: mockLocal
-        )
-        
-        // Act
-        let user = try await repository.getUser(by: UUID(uuidString: remoteUser.id)!)
-        
-        // Assert
-        #expect(mockRemote.fetchUserCalled == true)
-        #expect(mockLocal.saveUserCalled == true)
-        #expect(user.id.uuidString == remoteUser.id)
+
+    override func stopLoading() {}
+}
+```
+
+**The test.** `RestaurantSync` is the production component that fetches DTOs from the remote data source and hands them to `RestaurantStore.upsert(_:)` (see [`Layers/data.md`](https://github.com/arclabs-studio/ARCKnowledge/blob/main/Layers/data.md)):
+
+```swift
+import Foundation
+import SwiftData
+import Testing
+@testable import MyApp
+
+@Suite("Restaurant Sync Tests")
+struct RestaurantSyncTests {
+
+    @Test("Refreshing stores every restaurant in the fixture", .tags(.integration))
+    func refreshStoresEveryRestaurantInTheFixture() async throws {
+        // Given
+        let container = try makeContainer()
+        let sut = try await makeSUT(container: container)
+
+        // When
+        try await sut.refresh()
+
+        // Then: restaurants.json holds 12 restaurants
+        let storedCount = try ModelContext(container).fetchCount(FetchDescriptor<Restaurant>())
+        #expect(storedCount == 12)
     }
-    
-    @Test("Save user updates both remote and local")
-    func saveUser_updatesBothRemoteAndLocal() async throws {
-        // Arrange
-        let mockRemote = MockUserRemoteDataSource()
-        let mockLocal = MockUserLocalDataSource()
-        let repository = UserRepositoryImpl(
-            remoteDataSource: mockRemote,
-            localDataSource: mockLocal
-        )
-        let user = User.mock
-        
-        // Act
-        try await repository.saveUser(user)
-        
-        // Assert
-        #expect(mockRemote.updateUserCalled == true)
-        #expect(mockLocal.saveUserCalled == true)
+}
+
+// MARK: - Private Functions
+
+private extension RestaurantSyncTests {
+    func makeContainer() throws -> ModelContainer {
+        try ModelContainer(for: Restaurant.self,
+                           configurations: ModelConfiguration(isStoredInMemoryOnly: true))
     }
-    
-    @Test("Delete user removes from both remote and local")
-    func deleteUser_removesFromBothRemoteAndLocal() async throws {
-        // Arrange
-        let mockRemote = MockUserRemoteDataSource()
-        let mockLocal = MockUserLocalDataSource()
-        let repository = UserRepositoryImpl(
-            remoteDataSource: mockRemote,
-            localDataSource: mockLocal
-        )
-        let userId = UUID()
-        
-        // Act
-        try await repository.deleteUser(by: userId)
-        
-        // Assert
-        #expect(mockRemote.deleteUserCalled == true)
-        #expect(mockLocal.deleteUserCalled == true)
+
+    func makeSUT(container: ModelContainer) async throws -> RestaurantSync {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [FixtureURLProtocol.self]
+
+        let baseURL = try #require(URL(string: "https://api.example.com"))
+        let apiClient = APIClient(baseURL: baseURL,
+                                  session: URLSession(configuration: configuration))
+
+        return RestaurantSync(remote: RestaurantRemoteDataSource(apiClient: apiClient),
+                              store: await RestaurantStore.make(modelContainer: container))
     }
 }
 ```
+
+One test covers network, decoding, mapping and persistence by their effect. Add one per behavior that matters: an error status maps to the repository error, a second refresh does not duplicate rows. Never hit a real backend from a test.
 
 ---
 
@@ -335,32 +334,20 @@ struct UserRepositoryTests {
 
 ```swift
 import Testing
-@testable import FavRes
+@testable import MyApp
 
 @Suite("User Profile ViewModel Tests")
 @MainActor
 struct UserProfileViewModelTests {
     
-    @Test("Initial state is correct")
-    func initialStateIsCorrect() {
-        // Arrange
-        let mockUseCase = MockGetUserProfileUseCase()
-        let viewModel = UserProfileViewModel(getUserUseCase: mockUseCase)
-        
-        // Assert
-        #expect(viewModel.user == nil)
-        #expect(viewModel.isLoading == false)
-        #expect(viewModel.errorMessage == nil)
-    }
-    
     @Test("Load user sets loading state")
     func loadUser_setsLoadingState() async {
-        // Arrange
+        // Given
         let mockUseCase = MockGetUserProfileUseCase()
         mockUseCase.executeDelay = 1.0  // Slow response
         let viewModel = UserProfileViewModel(getUserUseCase: mockUseCase)
         
-        // Act
+        // When
         Task {
             await viewModel.loadUser()
         }
@@ -368,22 +355,22 @@ struct UserProfileViewModelTests {
         // Wait a bit
         try? await Task.sleep(for: .milliseconds(100))
         
-        // Assert (while loading)
+        // Then (while loading)
         #expect(viewModel.isLoading == true)
     }
     
     @Test("Load user with success updates user and clears loading")
     func loadUser_withSuccessUpdatesUserAndClearsLoading() async {
-        // Arrange
+        // Given
         let mockUseCase = MockGetUserProfileUseCase()
         let expectedUser = User.mock
         mockUseCase.executeResult = .success(expectedUser)
         let viewModel = UserProfileViewModel(getUserUseCase: mockUseCase)
         
-        // Act
+        // When
         await viewModel.loadUser()
         
-        // Assert
+        // Then
         #expect(viewModel.user == expectedUser)
         #expect(viewModel.isLoading == false)
         #expect(viewModel.errorMessage == nil)
@@ -391,15 +378,15 @@ struct UserProfileViewModelTests {
     
     @Test("Load user with error shows error message")
     func loadUser_withErrorShowsErrorMessage() async {
-        // Arrange
+        // Given
         let mockUseCase = MockGetUserProfileUseCase()
         mockUseCase.executeResult = .failure(TestError.networkError)
         let viewModel = UserProfileViewModel(getUserUseCase: mockUseCase)
         
-        // Act
+        // When
         await viewModel.loadUser()
         
-        // Assert
+        // Then
         #expect(viewModel.user == nil)
         #expect(viewModel.isLoading == false)
         #expect(viewModel.errorMessage != nil)
@@ -407,17 +394,17 @@ struct UserProfileViewModelTests {
     
     @Test("Multiple load calls don't cause issues")
     func multipleLoadCallsDontCauseIssues() async {
-        // Arrange
+        // Given
         let mockUseCase = MockGetUserProfileUseCase()
         mockUseCase.executeResult = .success(.mock)
         let viewModel = UserProfileViewModel(getUserUseCase: mockUseCase)
         
-        // Act
+        // When
         await viewModel.loadUser()
         await viewModel.loadUser()
         await viewModel.loadUser()
         
-        // Assert
+        // Then
         #expect(viewModel.user != nil)
         #expect(viewModel.isLoading == false)
     }
@@ -507,7 +494,7 @@ Test multiple scenarios efficiently:
 
 ```swift
 import Testing
-@testable import FavRes
+@testable import MyApp
 
 @Suite("Email Validation Tests")
 struct EmailValidationTests {
@@ -519,13 +506,13 @@ struct EmailValidationTests {
         "valid_email@sub.domain.com"
     ])
     func validEmailsPassValidation(email: String) {
-        // Arrange
+        // Given
         let validator = EmailValidator()
         
-        // Act
+        // When
         let result = validator.validate(email)
         
-        // Assert
+        // Then
         #expect(result.isValid == true)
     }
     
@@ -537,13 +524,13 @@ struct EmailValidationTests {
         ""
     ])
     func invalidEmailsFailValidation(email: String) {
-        // Arrange
+        // Given
         let validator = EmailValidator()
         
-        // Act
+        // When
         let result = validator.validate(email)
         
-        // Assert
+        // Then
         #expect(result.isValid == false)
     }
 }
@@ -559,7 +546,7 @@ struct EmailValidationTests {
 extension User {
     static var mock: User {
         User(
-            id: UUID(uuidString: "12345678-1234-1234-1234-123456789012")!,
+            id: UUID(),
             email: "test@example.com",
             name: "Test User",
             avatarURL: URL(string: "https://example.com/avatar.jpg"),
@@ -631,8 +618,9 @@ Before considering a feature complete:
 ### Coverage
 - [ ] All ViewModels tested (state transitions, error handling)
 - [ ] All Use Cases tested (business logic, validation, edge cases)
-- [ ] All Repositories tested (data access, caching, errors)
+- [ ] Repositories tested through the real pipeline (mocked transport, in-memory `ModelContainer`)
 - [ ] All Entities tested (validation, computed properties)
+- [ ] Every test passes the five-question gate
 - [ ] Coverage meets requirements (minimum 80% in packages and apps; packages target 100%)
 
 ### Quality
@@ -640,7 +628,7 @@ Before considering a feature complete:
 - [ ] Tests are deterministic (same result every time)
 - [ ] Tests are fast (no real network calls, no sleep unless testing delays)
 - [ ] Tests have clear names (describe what and why)
-- [ ] Tests follow Arrange-Act-Assert pattern
+- [ ] Tests follow Given-When-Then, with a `makeSUT()` factory
 
 ### Mocks
 - [ ] Mocks track method calls
@@ -658,13 +646,13 @@ Before considering a feature complete:
         /\
        /UI\       ← Few (deferred for now)
       /────\
-     /Integr\     ← Some (deferred for now)
+     /Integr\     ← Some (data pipeline: mocked transport, in-memory store)
     /────────\
    /   Unit   \   ← Many (focus here!)
   /────────────\
 ```
 
-**Current Focus**: Unit tests for maximum coverage
+**Current Focus**: Unit tests for Use Cases and ViewModels, plus pipeline tests for the Data Layer. UI tests are deferred.
 
 ### What to Test First (Priority)
 
@@ -678,9 +666,13 @@ Before considering a feature complete:
 
 ## 📱 Testing iOS Apps with xcodebuild
 
+> **CI only.** This whole section describes the CLI path used by CI workflows. Agents and local
+> runs go through the Xcode MCP (see the `arc-mcp-xcode` skill). Use these commands locally only
+> when the user asks for the CLI by name.
+
 ### Overview
 
-iOS apps use `xcodebuild` instead of `swift test` for running tests. This section covers the differences and CI configuration.
+In CI, iOS apps use `xcodebuild` instead of `swift test` for running tests. This section covers the differences and CI configuration.
 
 ### xcodebuild vs swift test
 
@@ -694,6 +686,13 @@ iOS apps use `xcodebuild` instead of `swift test` for running tests. This sectio
 | Output Format | Console | Console + `.xcresult` bundle |
 
 ### Running Tests Locally
+
+> **Preferred path:** for interactive local test runs use the Xcode MCP
+> (see the `arc-mcp-xcode` skill) — it drives the project's own Xcode
+> environment and avoids destination/signing setup. Use the raw `xcodebuild`
+> commands below only for headless/CI invocation, or when the user asks for the CLI by
+> name. If the MCP is unreachable, ask the user to open the project in Xcode; never fall
+> back to the CLI silently.
 
 ```bash
 # Basic test command
@@ -971,7 +970,7 @@ Call to main actor-isolated initializer 'mock' in a synchronous nonisolated cont
 
 ```swift
 import Testing
-@testable import FavRes_iOS
+@testable import MyApp
 
 @Suite("FilterRestaurantsUseCase Tests", .tags(.unit, .domain))
 @MainActor  // ✅ Required when Restaurant.mock is @MainActor isolated
@@ -1051,7 +1050,7 @@ Ambiguous use of 'unit'
 Define all tags in **ONE** file (typically the first test file alphabetically or a dedicated file):
 
 ```swift
-// FavRes-iOSTests/Helpers/TestTags.swift (or first alphabetical test file)
+// MyAppTests/Helpers/TestTags.swift (or first alphabetical test file)
 import Testing
 
 extension Tag {

@@ -8,9 +8,10 @@
 
 The Data Layer is responsible for:
 1. **Repository Implementations** - Concrete implementations of Domain protocols
-2. **Data Sources** - API clients, database managers, cache handlers
-3. **DTOs** - Data Transfer Objects for API/Database mapping
-4. **Data Transformation** - Converting between DTOs and Domain entities
+2. **Data Sources** - API clients and in-memory caches
+3. **Local Persistence** - SwiftData, written only through a `@ModelActor` repository
+4. **DTOs** - Data Transfer Objects for API mapping
+5. **Data Transformation** - Converting DTOs to Domain entities, or to `@Model` types at the persistence boundary
 
 **Critical Rule**: Data Layer implements Domain protocols but never contains business logic.
 
@@ -32,9 +33,8 @@ Data/
 │   │   └── APIClient.swift
 │   │
 │   └── Local/
-│       ├── UserLocalDataSource.swift
-│       ├── RestaurantLocalDataSource.swift
-│       └── CacheManager.swift
+│       ├── RestaurantStore.swift        # @ModelActor repository (SwiftData)
+│       └── CacheManager.swift           # in-memory cache, nothing persisted
 │
 └── Models/
     ├── UserDTO.swift
@@ -50,9 +50,11 @@ Data/
 
 Repository Implementations:
 - Implement Domain repository protocols
-- Coordinate between data sources (remote, local, cache)
+- Coordinate between data sources (remote, in-memory cache)
 - Handle error mapping
 - Transform DTOs to Domain entities
+
+Data persisted with SwiftData does not follow this shape: its repository is a `@ModelActor actor` and views read it with `@Query`. See [Local Persistence (SwiftData)](#local-persistence-swiftdata).
 
 ### Repository Implementation Structure
 
@@ -63,7 +65,7 @@ import Foundation
 /// Concrete implementation of RestaurantRepositoryProtocol.
 ///
 /// This implementation:
-/// - Checks local cache first
+/// - Checks the in-memory cache first
 /// - Falls back to remote API
 /// - Caches results for future use
 /// - Maps DTOs to domain entities
@@ -72,18 +74,13 @@ final class RestaurantRepositoryImpl {
     // MARK: Private Properties
     
     private let remoteDataSource: RestaurantRemoteDataSourceProtocol
-    private let localDataSource: RestaurantLocalDataSourceProtocol
     private let cacheManager: CacheManagerProtocol
     
     // MARK: Initialization
     
-    init(
-        remoteDataSource: RestaurantRemoteDataSourceProtocol,
-        localDataSource: RestaurantLocalDataSourceProtocol,
-        cacheManager: CacheManagerProtocol
-    ) {
+    init(remoteDataSource: RestaurantRemoteDataSourceProtocol,
+         cacheManager: CacheManagerProtocol) {
         self.remoteDataSource = remoteDataSource
-        self.localDataSource = localDataSource
         self.cacheManager = cacheManager
     }
 }
@@ -101,24 +98,11 @@ extension RestaurantRepositoryImpl: RestaurantRepositoryProtocol {
             return cached.map { $0.toDomain() }
         }
         
-        // Try local database (fast)
-        if let local = try? await localDataSource.getRestaurants(),
-           !local.isEmpty {
-            ARCLogger.shared.debug("Returning \(local.count) local restaurants")
-            let restaurants = local.map { $0.toDomain() }
-            
-            // Update cache
-            await cacheManager.set(local, for: "restaurants")
-            
-            return restaurants
-        }
-        
         // Fetch from remote (slow)
         ARCLogger.shared.info("Fetching restaurants from API")
         let dtos = try await remoteDataSource.fetchRestaurants()
         
         // Cache for next time
-        try? await localDataSource.saveRestaurants(dtos)
         await cacheManager.set(dtos, for: "restaurants")
         
         ARCLogger.shared.info("Fetched and cached \(dtos.count) restaurants")
@@ -150,27 +134,10 @@ extension RestaurantRepositoryImpl: RestaurantRepositoryProtocol {
         let dtos = try await remoteDataSource.searchRestaurants(query: query)
         return dtos.map { $0.toDomain() }
     }
-    
-    func getFavoriteRestaurants(userId: UUID) async throws -> [Restaurant] {
-        let dtos = try await localDataSource.getFavorites(userId: userId)
-        return dtos.map { $0.toDomain() }
-    }
-    
-    func saveFavorite(restaurantId: UUID, userId: UUID) async throws {
-        try await localDataSource.saveFavorite(restaurantId: restaurantId, userId: userId)
-        
-        // Invalidate cache
-        await cacheManager.remove(key: "restaurants")
-    }
-    
-    func removeFavorite(restaurantId: UUID, userId: UUID) async throws {
-        try await localDataSource.removeFavorite(restaurantId: restaurantId, userId: userId)
-        
-        // Invalidate cache
-        await cacheManager.remove(key: "restaurants")
-    }
 }
 ```
+
+Favorites are persisted, so they are not part of this repository: they go through the `@ModelActor` repository shown in [Local Persistence (SwiftData)](#local-persistence-swiftdata).
 
 ### Repository Patterns
 
@@ -183,17 +150,10 @@ func getData() async throws -> [Item] {
         return cached
     }
     
-    // 2. Check disk cache
-    if let diskCached = try? await diskCache.get() {
-        await memoryCache.set(diskCached)
-        return diskCached
-    }
-    
-    // 3. Fetch from network
+    // 2. Fetch from network
     let data = try await remoteSource.fetch()
     
-    // 4. Update caches
-    try? await diskCache.set(data)
+    // 3. Update cache
     await memoryCache.set(data)
     
     return data
@@ -202,15 +162,15 @@ func getData() async throws -> [Item] {
 
 #### 2. Offline-First Strategy
 
+With SwiftData the local store is the source of truth. The Use Case writes through the `@ModelActor` repository first; the view updates through `@Query`. Syncing to the remote is a separate step of the same Use Case, and its failure does not undo the local write.
+
 ```swift
-func saveData(_ data: Item) async throws {
-    // 1. Save locally first (always succeeds)
-    try await localSource.save(data)
-    
-    // 2. Sync to remote in background
-    Task.detached {
-        try? await remoteSource.save(data)
-    }
+func execute(restaurantID: PersistentIdentifier, isFavorite: Bool) async throws {
+    // 1. Save locally first
+    try await favoritesRepository.setFavorite(isFavorite, restaurantID: restaurantID)
+
+    // 2. Sync to remote
+    try await remoteRepository.syncFavorite(isFavorite, restaurantID: restaurantID)
 }
 ```
 
@@ -302,91 +262,177 @@ extension RestaurantRemoteDataSource: RestaurantRemoteDataSourceProtocol {
 }
 ```
 
-### Local Data Sources
+### Local Persistence (SwiftData)
 
-Handle local persistence:
+The binding rules live in the `swiftdata-architecture` skill. This section shows their shape in the Data Layer.
+
+- **The `@Model` is the domain model.** In a local-first SwiftData app there is no parallel entity and no `@Model` ↔ DTO conversion for persisted data. The DTO → `@Model` mapping happens once, at the boundary with the remote data source. `toDomain()` in the DTO section below applies to data that is not persisted locally.
+- **One write point.** The repository implementation is a `@ModelActor actor`, created off the main actor. It never wraps `mainContext`.
+- **Only `Sendable` values or `PersistentIdentifier` cross actors.** A `@Model` instance never leaves the actor that fetched it.
+- **Views read with `@Query`.** Every write goes through a Use Case and the repository. A ViewModel never touches a `ModelContext`.
+- **Remote data sources stay persistence-free.** They return DTOs and know nothing about SwiftData.
+
+#### Model and repository protocol (Domain)
 
 ```swift
 import Foundation
 import SwiftData
 
-protocol RestaurantLocalDataSourceProtocol: Sendable {
-    func getRestaurants() async throws -> [RestaurantDTO]
-    func saveRestaurants(_ restaurants: [RestaurantDTO]) async throws
-    func getFavorites(userId: UUID) async throws -> [RestaurantDTO]
-    func saveFavorite(restaurantId: UUID, userId: UUID) async throws
-    func removeFavorite(restaurantId: UUID, userId: UUID) async throws
-}
+/// A restaurant, persisted locally. Fields shortened for the example.
+@Model
+final class Restaurant {
+    var remoteID: String
+    var name: String
+    var isFavorite: Bool
 
-final class RestaurantLocalDataSource {
-    
-    // MARK: Private Properties
-
-    private let modelContext: ModelContext
-    
-    // MARK: Initialization
-
-    init(modelContext: ModelContext) {
-        self.modelContext = modelContext
+    init(remoteID: String,
+         name: String,
+         isFavorite: Bool = false) {
+        self.remoteID = remoteID
+        self.name = name
+        self.isFavorite = isFavorite
     }
 }
 
-// MARK: - RestaurantLocalDataSourceProtocol
+protocol FavoritesRepositoryProtocol: Sendable {
+    func setFavorite(_ isFavorite: Bool, restaurantID: PersistentIdentifier) async throws
+}
+```
 
-extension RestaurantLocalDataSource: RestaurantLocalDataSourceProtocol {
-    func getRestaurants() async throws -> [RestaurantDTO] {
-        let descriptor = FetchDescriptor<RestaurantModel>()
-        let models = try modelContext.fetch(descriptor)
-        return models.map { $0.toDTO() }
-    }
-    
-    func saveRestaurants(_ restaurants: [RestaurantDTO]) async throws {
-        // Clear existing
-        try modelContext.delete(model: RestaurantModel.self)
-        
-        // Insert new
-        for dto in restaurants {
-            let model = RestaurantModel.from(dto)
-            modelContext.insert(model)
+#### Repository implementation (Data)
+
+```swift
+import Foundation
+import SwiftData
+
+/// The single write point for restaurants.
+@ModelActor
+actor RestaurantStore {
+
+    // MARK: Internal Functions
+
+    /// Maps DTO → `@Model` at the boundary. Idempotent: keyed by the remote id.
+    func upsert(_ dtos: [RestaurantDTO]) throws {
+        for dto in dtos {
+            let remoteID = dto.id
+            let descriptor = FetchDescriptor<Restaurant>(predicate: #Predicate { $0.remoteID == remoteID })
+
+            if let existing = try modelContext.fetch(descriptor).first {
+                existing.name = dto.name
+            } else {
+                modelContext.insert(Restaurant(remoteID: dto.id, name: dto.name))
+            }
         }
-        
+
         try modelContext.save()
     }
-    
-    func getFavorites(userId: UUID) async throws -> [RestaurantDTO] {
-        let predicate = #Predicate<RestaurantModel> { restaurant in
-            restaurant.isFavorite == true
-        }
-        let descriptor = FetchDescriptor(predicate: predicate)
-        let models = try modelContext.fetch(descriptor)
-        return models.map { $0.toDTO() }
+}
+
+// MARK: - Factory
+
+extension RestaurantStore {
+    /// Creates the store off the main actor.
+    @concurrent
+    static func make(modelContainer: ModelContainer) async -> RestaurantStore {
+        RestaurantStore(modelContainer: modelContainer)
     }
-    
-    func saveFavorite(restaurantId: UUID, userId: UUID) async throws {
-        let predicate = #Predicate<RestaurantModel> { restaurant in
-            restaurant.id == restaurantId
+}
+
+// MARK: - FavoritesRepositoryProtocol
+
+extension RestaurantStore: FavoritesRepositoryProtocol {
+    func setFavorite(_ isFavorite: Bool, restaurantID: PersistentIdentifier) throws {
+        guard let restaurant = self[restaurantID, as: Restaurant.self] else {
+            throw RepositoryError.notFound
         }
-        let descriptor = FetchDescriptor(predicate: predicate)
-        
-        if let restaurant = try modelContext.fetch(descriptor).first {
-            restaurant.isFavorite = true
-            try modelContext.save()
-        }
+
+        restaurant.isFavorite = isFavorite
+        try modelContext.save()
     }
-    
-    func removeFavorite(restaurantId: UUID, userId: UUID) async throws {
-        let predicate = #Predicate<RestaurantModel> { restaurant in
-            restaurant.id == restaurantId
-        }
-        let descriptor = FetchDescriptor(predicate: predicate)
-        
-        if let restaurant = try modelContext.fetch(descriptor).first {
-            restaurant.isFavorite = false
-            try modelContext.save()
+}
+```
+
+`@ModelActor` generates `init(modelContainer:)`, `modelContainer` and `modelExecutor`. `modelContext` is the actor's own context.
+
+The component that refreshes from the network fetches DTOs from the remote data source and hands them to `upsert(_:)`. It is the only place that touches both sides:
+
+```swift
+/// Domain
+protocol RestaurantSyncRepositoryProtocol: Sendable {
+    func refresh() async throws
+}
+
+/// Data
+struct RestaurantSync: RestaurantSyncRepositoryProtocol {
+
+    // MARK: Internal Attributes
+
+    let remote: RestaurantRemoteDataSourceProtocol
+    let store: RestaurantStore
+
+    // MARK: Internal Functions
+
+    func refresh() async throws {
+        let dtos = try await remote.fetchRestaurants()
+        try await store.upsert(dtos)
+    }
+}
+```
+
+#### Reading in views
+
+```swift
+import SwiftData
+import SwiftUI
+
+struct FavoriteRestaurantsList: View {
+
+    // MARK: Private Attributes
+
+    @Query(filter: #Predicate<Restaurant> { $0.isFavorite },
+           sort: \Restaurant.name)
+    private var favorites: [Restaurant]
+
+    // MARK: View
+
+    var body: some View {
+        List(favorites) { restaurant in
+            Text(restaurant.name)
         }
     }
 }
 ```
+
+The view never inserts, deletes or saves. To change a favorite it calls the ViewModel, the ViewModel calls the Use Case, and the Use Case calls the repository with `restaurant.persistentModelID`.
+
+> **`@Query` after a save on a `ModelActor`.** The iOS 27 and macOS 27 release notes list as fixed a deadlock in `@Query` when a `ModelContext` saves on a background actor while new async tasks are scheduled for a `ModelActor` (178113288). On deployment targets earlier than 27, check in the running app that the list refreshes after a write before closing the screen.
+
+#### Container
+
+Configure the `ModelContainer` once, at the app entry point. The initial load runs once from there, never from a screen's `.task`. Previews and tests use an in-memory container.
+
+```swift
+// App entry point
+let container = try ModelContainer(for: Restaurant.self,
+                                   migrationPlan: RestaurantMigrationPlan.self)
+
+// Previews and tests
+let configuration = ModelConfiguration(isStoredInMemoryOnly: true)
+let container = try ModelContainer(for: Restaurant.self,
+                                   configurations: configuration)
+```
+
+When widgets or extensions share the store, the container lives in an App Group. Verify the group id on every target.
+
+#### Migrations
+
+Every schema is a `VersionedSchema` and every change is a stage in a `SchemaMigrationPlan`. A migration is tested before it ships.
+
+| Kind | When | Requires |
+|------|------|----------|
+| **Lightweight** | SwiftData migrates the store with no code of ours, for example a rename declared with `@Attribute(originalName:)` | New `VersionedSchema`, `.lightweight(fromVersion:toVersion:)` stage, migration test |
+| **Custom** | Existing values must be transformed before or after the schema changes | New `VersionedSchema`, `.custom(fromVersion:toVersion:willMigrate:didMigrate:)` stage, migration test against a store in the old schema |
+| **Destructive** | The change drops user data: removing an attribute or model, deleting the store | All of the above, plus explicit approval before it is written |
 
 ### API Client
 
@@ -649,24 +695,32 @@ Before considering Data Layer complete:
 
 ### Repository Implementations
 - [ ] Implements Domain protocols
-- [ ] Coordinates data sources (remote, local, cache)
+- [ ] Coordinates data sources (remote, in-memory cache); persisted data goes through the `@ModelActor` repository
 - [ ] Maps DTOs to Domain entities
 - [ ] Handles errors properly
 - [ ] Logs important operations
 - [ ] No business logic
 
 ### Data Sources
-- [ ] Remote data source for API calls
-- [ ] Local data source for persistence
+- [ ] Remote data source for API calls, with no persistence code
 - [ ] Cache manager for performance
 - [ ] Error handling implemented
 - [ ] Sendable conformance (structs are Sendable by default, not necessary to write it)
 
+### Local Persistence (SwiftData)
+- [ ] `@Model` types are the domain model; no parallel entity or `@Model` ↔ DTO conversion for persisted data
+- [ ] Repository implementation is a `@ModelActor actor`, created off the main actor, never wrapping the main context
+- [ ] Only `Sendable` values or `PersistentIdentifier` cross actors
+- [ ] Views read with `@Query`; every write goes through a Use Case and the repository
+- [ ] `ModelContainer` configured once at the app entry point; in-memory in previews and tests
+- [ ] Schema is a `VersionedSchema` with a `SchemaMigrationPlan`; migration tested; nothing destructive without approval
+- [ ] On deployment targets earlier than 27, `@Query` refresh after a write checked in the running app
+
 ### DTOs
-- [ ] Matches API/Database schema
+- [ ] Matches the API schema
 - [ ] Codable conformance
 - [ ] CodingKeys for snake_case mapping
-- [ ] toDomain() method implemented
+- [ ] DTO → `@Model` mapping at the repository boundary for persisted data; `toDomain()` for data that is not persisted
 - [ ] fromDomain() static method (if needed)
 - [ ] Mock data for testing
 
@@ -695,18 +749,24 @@ func getRestaurants() async throws -> [Restaurant] {
 }
 ```
 
-### Mistake 2: Domain Entities in Data Layer
+### Mistake 2: A Parallel Entity Layer for Persisted Data
 
 ```swift
-// ❌ WRONG: Storing Domain entities directly
+// ❌ WRONG: a second model and a conversion for data SwiftData already persists
 func save(_ restaurant: Restaurant) async throws {
-    try await database.save(restaurant)  // Domain entity!
+    let model = RestaurantModel.from(RestaurantDTO.fromDomain(restaurant))
+    modelContext.insert(model)
+    try modelContext.save()
 }
 
-// ✅ RIGHT: Convert to DTO first
-func save(_ restaurant: Restaurant) async throws {
-    let dto = RestaurantDTO.fromDomain(restaurant)
-    try await database.save(dto)
+// ✅ RIGHT: the @Model is the domain model; the @ModelActor repository writes it
+func setFavorite(_ isFavorite: Bool, restaurantID: PersistentIdentifier) throws {
+    guard let restaurant = self[restaurantID, as: Restaurant.self] else {
+        throw RepositoryError.notFound
+    }
+
+    restaurant.isFavorite = isFavorite
+    try modelContext.save()
 }
 ```
 
