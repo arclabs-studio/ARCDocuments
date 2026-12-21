@@ -1,7 +1,7 @@
-# FVRS-XXX: [Feature Title]
+# ARC-XXX: [Feature Title]
 
 **Status**: Not Started | In Progress | Completed | On Hold
-**Branch**: feature/FVRS-XXX-description
+**Branch**: feature/ARC-XXX-description
 **Started**: YYYY-MM-DD
 **Completed**: YYYY-MM-DD (if done)
 
@@ -54,4 +54,4 @@
 
 - Ticket: [Linear link]
 - PR: [GitHub link]
-- Related features: FVRS-YYY, FVRS-ZZZ
+- Related features: ARC-YYY, ARC-ZZZ

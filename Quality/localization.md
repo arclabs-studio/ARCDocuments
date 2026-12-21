@@ -38,7 +38,7 @@ Text(cuisineType.name)
 
 ## Legacy: In-App Language Switching
 
-Apps that already switch language at runtime, such as FavRes, keep the patterns in the rest of this document and do not migrate. Do not introduce these patterns in a new app or in new package code: they exist only because a runtime override of `\.locale` does not reach every API.
+Apps that already switch language at runtime keep the patterns in the rest of this document and do not migrate. Do not introduce these patterns in a new app or in new package code: they exist only because a runtime override of `\.locale` does not reach every API.
 
 ---
 

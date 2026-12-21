@@ -199,7 +199,7 @@ Document significant architectural decisions:
 ✅ Accepted
 
 ## Context
-FavRes needs persistent storage that can:
+MyApp needs persistent storage that can:
 - Work offline
 - Sync with CloudKit
 - Support multiple data types

@@ -155,7 +155,7 @@ struct RestaurantSchemaMigrationTests {
                                                configurations: ModelConfiguration(schema: schemaV1,
                                                                                   url: storeURL))
             let context = ModelContext(container)
-            context.insert(SchemaV1.Restaurant(name: "La Famiglia"))
+            context.insert(SchemaV1.Restaurant(name: "Sample Restaurant"))
             try context.save()
         }
 
@@ -171,7 +171,7 @@ struct RestaurantSchemaMigrationTests {
             .fetch(FetchDescriptor<SchemaV2.Restaurant>())
 
         #expect(migratedRestaurants.count == 1)
-        #expect(migratedRestaurants.first?.name == "La Famiglia")
+        #expect(migratedRestaurants.first?.name == "Sample Restaurant")
         #expect(migratedRestaurants.first?.notes == "") // default value
     }
 }

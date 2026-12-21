@@ -3,7 +3,7 @@ name: arc-worktrees-workflow
 description: |
   Git worktrees workflow for parallel feature development. Covers worktree
   creation, submodule initialization, cleanup procedures, shell aliases for
-  quick navigation, and Linear ticketing integration (FVRS-XXX format). Use
+  quick navigation, and Linear ticketing integration (ARC-XXX format). Use
   when "starting isolated development", "parallel features", "managing
   worktrees", "cleaning up after merge", or "configuring shell aliases".
 metadata:
@@ -28,16 +28,16 @@ Git worktrees allow you to have multiple working directories from the same repos
 
 ```
 ~/Developer/ARCLabsStudio/Apps/
-├── FavRes-iOS/                    # Main worktree (develop branch)
+├── MyApp/                    # Main worktree (develop branch)
 │   ├── .git/                      # Git directory (shared)
 │   └── Tools/ARCDevTools/         # Submodule
 │       └── ARCKnowledge/          # Nested submodule
 │
-└── FavRes-iOS-worktrees/          # Feature worktrees
-    ├── FVRS-123/                  # Worktree for ticket FVRS-123
+└── MyApp-worktrees/          # Feature worktrees
+    ├── ARC-123/                  # Worktree for ticket ARC-123
     │   └── Tools/ARCDevTools/     # Initialized submodules
-    ├── FVRS-124/
-    └── FVRS-125/
+    ├── ARC-124/
+    └── ARC-125/
 ```
 
 ## Instructions
@@ -46,25 +46,25 @@ Git worktrees allow you to have multiple working directories from the same repos
 
 #### Step 1: Create Branch and Worktree
 
-From the main repository (FavRes-iOS):
+From the main repository (MyApp):
 
 ```bash
 # Navigate to main repo
-cd ~/Developer/ARCLabsStudio/Apps/FavRes-iOS
+cd ~/Developer/ARCLabsStudio/Apps/MyApp
 
 # Fetch latest changes
 git fetch origin
 
 # Create worktree with new branch from develop
 git worktree add \
-  ../FavRes-iOS-worktrees/FVRS-123 \
-  -b feature/FVRS-123-description \
+  ../MyApp-worktrees/ARC-123 \
+  -b feature/ARC-123-description \
   origin/develop
 
 # Or from main (for hotfixes)
 git worktree add \
-  ../FavRes-iOS-worktrees/FVRS-123 \
-  -b hotfix/FVRS-123-description \
+  ../MyApp-worktrees/ARC-123 \
+  -b hotfix/ARC-123-description \
   origin/main
 ```
 
@@ -74,7 +74,7 @@ Submodules are NOT automatically initialized in new worktrees:
 
 ```bash
 # Navigate to new worktree
-cd ../FavRes-iOS-worktrees/FVRS-123
+cd ../MyApp-worktrees/ARC-123
 
 # Initialize and update submodules recursively
 git submodule update --init --recursive
@@ -97,7 +97,7 @@ claude
 git worktree list
 
 # Quick status of all worktrees
-for wt in ~/Developer/ARCLabsStudio/Apps/FavRes-iOS-worktrees/*/; do
+for wt in ~/Developer/ARCLabsStudio/Apps/MyApp-worktrees/*/; do
   echo "=== $(basename $wt) ==="
   git -C "$wt" status -sb
 done
@@ -107,16 +107,16 @@ done
 
 ```bash
 # Navigate to main repo
-cd ~/Developer/ARCLabsStudio/Apps/FavRes-iOS
+cd ~/Developer/ARCLabsStudio/Apps/MyApp
 
 # Remove worktree
-git worktree remove ../FavRes-iOS-worktrees/FVRS-123
+git worktree remove ../MyApp-worktrees/ARC-123
 
 # Or force remove if there are untracked files
-git worktree remove --force ../FavRes-iOS-worktrees/FVRS-123
+git worktree remove --force ../MyApp-worktrees/ARC-123
 
 # Delete local branch (if PR was merged)
-git branch -d feature/FVRS-123
+git branch -d feature/ARC-123
 
 # Prune stale entries
 git worktree prune
@@ -133,11 +133,11 @@ Add to `~/.zshrc`:
 
 # Base paths
 export ARC_APPS="$HOME/Developer/ARCLabsStudio/Apps"
-export ARC_FAVRES="$ARC_APPS/FavRes-iOS"
-export ARC_WORKTREES="$ARC_APPS/FavRes-iOS-worktrees"
+export ARC_APP="$ARC_APPS/MyApp"
+export ARC_WORKTREES="$ARC_APPS/MyApp-worktrees"
 
 # Quick navigation to main worktree
-alias zf="cd $ARC_FAVRES && pwd"
+alias zf="cd $ARC_APP && pwd"
 
 # Quick navigation to worktrees (za, zb, zc pattern)
 alias za="cd $ARC_WORKTREES/\$(ls $ARC_WORKTREES | head -1) 2>/dev/null && pwd || echo 'No worktrees'"
@@ -148,7 +148,7 @@ alias zc="cd $ARC_WORKTREES/\$(ls $ARC_WORKTREES | sed -n '3p') 2>/dev/null && p
 zw() {
   local ticket="$1"
   if [ -z "$ticket" ]; then
-    echo "Usage: zw FVRS-123"
+    echo "Usage: zw ARC-123"
     echo "Available worktrees:"
     ls "$ARC_WORKTREES" 2>/dev/null || echo "No worktrees found"
     return 1
@@ -166,8 +166,8 @@ zw() {
 
 # List all worktrees with status
 zwl() {
-  echo "=== FavRes Worktrees ==="
-  git -C "$ARC_FAVRES" worktree list
+  echo "=== MyApp Worktrees ==="
+  git -C "$ARC_APP" worktree list
 }
 
 # Create new worktree (from develop)
@@ -176,7 +176,7 @@ zwn() {
   local desc="$2"
 
   if [ -z "$ticket" ]; then
-    echo "Usage: zwn FVRS-123 [description]"
+    echo "Usage: zwn ARC-123 [description]"
     return 1
   fi
 
@@ -185,7 +185,7 @@ zwn() {
     branch_name="feature/$ticket-$(echo $desc | tr ' ' '-' | tr '[:upper:]' '[:lower:]')"
   fi
 
-  cd "$ARC_FAVRES" || return 1
+  cd "$ARC_APP" || return 1
   git fetch origin
 
   git worktree add \
@@ -208,7 +208,7 @@ zwr() {
   local ticket="$1"
 
   if [ -z "$ticket" ]; then
-    echo "Usage: zwr FVRS-123"
+    echo "Usage: zwr ARC-123"
     echo "Available worktrees:"
     ls "$ARC_WORKTREES" 2>/dev/null || echo "No worktrees found"
     return 1
@@ -222,7 +222,7 @@ zwr() {
   fi
 
   echo "Removing worktree: $path"
-  cd "$ARC_FAVRES" || return 1
+  cd "$ARC_APP" || return 1
 
   git worktree remove "$path" --force
   git worktree prune
@@ -244,18 +244,18 @@ source ~/.zshrc
 
 | Type | Format | Example |
 |------|--------|---------|
-| Feature | `feature/FVRS-XXX-description` | `feature/FVRS-123-add-search` |
-| Bugfix | `bugfix/FVRS-XXX-description` | `bugfix/FVRS-456-fix-crash` |
-| Hotfix | `hotfix/FVRS-XXX-description` | `hotfix/FVRS-789-critical-fix` |
+| Feature | `feature/ARC-XXX-description` | `feature/ARC-123-add-search` |
+| Bugfix | `bugfix/ARC-XXX-description` | `bugfix/ARC-456-fix-crash` |
+| Hotfix | `hotfix/ARC-XXX-description` | `hotfix/ARC-789-critical-fix` |
 
 ### Workflow with Linear
 
-1. **Get ticket from Linear** (e.g., FVRS-123)
-2. **Create worktree**: `zwn FVRS-123 add-restaurant-search`
+1. **Get ticket from Linear** (e.g., ARC-123)
+2. **Create worktree**: `zwn ARC-123 add-restaurant-search`
 3. **Open Claude Code**: `claude`
 4. **Code and commit**: Follow conventional commits
 5. **Create PR**: Link to Linear ticket
-6. **After merge**: `zwr FVRS-123`
+6. **After merge**: `zwr ARC-123`
 
 ## Best Practices
 
@@ -275,20 +275,20 @@ source ~/.zshrc
 ## Examples
 
 ### Starting parallel development on two features
-User says: "I need to work on FVRS-123 and FVRS-124 in parallel"
+User says: "I need to work on ARC-123 and ARC-124 in parallel"
 
-1. `zwn FVRS-123 restaurant-search` - creates first worktree
-2. `zwn FVRS-124 map-integration` - creates second worktree
-3. Open Ghostty tabs: Tab 1 = main, Tab 2 = FVRS-123, Tab 3 = FVRS-124
+1. `zwn ARC-123 restaurant-search` - creates first worktree
+2. `zwn ARC-124 map-integration` - creates second worktree
+3. Open Ghostty tabs: Tab 1 = main, Tab 2 = ARC-123, Tab 3 = ARC-124
 4. Run `claude` in each tab
 5. Result: Three independent development environments
 
 ### Cleaning up after feature merge
-User says: "FVRS-123 was merged, clean up"
+User says: "ARC-123 was merged, clean up"
 
-1. `zwr FVRS-123` - removes worktree and prunes
-2. `git branch -d feature/FVRS-123-restaurant-search` - deletes local branch
-3. `git push origin --delete feature/FVRS-123-restaurant-search` - deletes remote
+1. `zwr ARC-123` - removes worktree and prunes
+2. `git branch -d feature/ARC-123-restaurant-search` - deletes local branch
+3. `git push origin --delete feature/ARC-123-restaurant-search` - deletes remote
 4. Result: Clean worktree state
 
 ## Related Skills

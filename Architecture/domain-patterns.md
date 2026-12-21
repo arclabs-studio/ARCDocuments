@@ -62,14 +62,14 @@ final class Filter[Entity]UseCase: Filter[Entity]UseCaseProtocol, Sendable {
 
 | Decision | Guideline |
 |----------|-----------|
-| Overloaded `execute()` methods | Provide convenience overloads that delegate to the most complete version (see FavRes `FilterRestaurantsUseCase`) |
+| Overloaded `execute()` methods | Provide convenience overloads that delegate to the most complete version (for example `FilterRestaurantsUseCase`) |
 | Empty criteria = no filter | `guard !criteria.isEmpty else { return items }` — empty set means "include all" |
 | Sorting direction | Use enum with paired cases: `.ratingHighToLow` / `.ratingLowToHigh` |
 | Text search | Trim + lowercase query first, then match against domain-specific fields |
 
-### Reference Implementation
+### Example
 
-- **FavRes**: `FilterRestaurantsUseCase`, `SortRestaurantsUseCase`, `SearchRestaurantsUseCase`
+- `FilterRestaurantsUseCase`, `SortRestaurantsUseCase`, `SearchRestaurantsUseCase`
 - Pattern: each is `final class`, `Sendable`, zero dependencies, `init() {}`
 
 ---
@@ -127,9 +127,9 @@ final class GetAvailableFiltersUseCase: GetAvailableFiltersUseCaseProtocol, Send
 | Result struct vs tuple | Always use a named struct with `.empty` static property. |
 | Sorting | Alphabetical for strings, natural order for enums (by `rawValue` or display name). |
 
-### Reference Implementation
+### Example
 
-- **FavRes**: `GetAvailableFiltersUseCase` + `AvailableFilters` struct
+- `GetAvailableFiltersUseCase` + `AvailableFilters` struct
 
 ---
 
@@ -183,9 +183,9 @@ final class Toggle[Property]UseCase: Toggle[Property]UseCaseProtocol {
 | No return value | Toggle is fire-and-forget. The caller re-fetches if needed. |
 | Error propagation | Throw domain errors, never catch silently. |
 
-### Reference Implementation
+### Example
 
-- **FavRes**: `ToggleFavoriteUseCase` (Reader + Writer injection, existence check)
+- `ToggleFavoriteUseCase` (Reader + Writer injection, existence check)
 
 ---
 
@@ -279,9 +279,9 @@ extension GetStatisticsUseCase {
 | Result struct | Always a dedicated struct, never a dictionary or tuple. |
 | Don't generalize | Statistics are inherently domain-coupled. Each app's metrics are different. |
 
-### Reference Implementation
+### Example
 
-- **FavRes**: `GetStatisticsUseCase` (~270 lines, 21 metrics — all Restaurant-specific)
+- `GetStatisticsUseCase`: every metric is specific to the `Restaurant` domain
 
 ---
 
@@ -330,9 +330,9 @@ protocol Favoritable { }
 struct CatalogItem: Identifiable, Sendable { ... }
 
 // ✅ CORRECT: Each app owns its domain
-// FavRes: Restaurant
-// FavBook: Book
-// FavMusic: Album
+// A restaurant app: Restaurant
+// A book app: Book
+// A music app: Album
 ```
 
 ---

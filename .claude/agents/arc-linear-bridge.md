@@ -1,8 +1,8 @@
 ---
 name: arc-linear-bridge
 description: |
-  Use when the user says "start working on FVRS-[number]", "scaffold ticket
-  ARC-[number]", "set up tests for [issue ID]", or pastes a Linear ticket.
+  Use when the user says "start working on ARC-[number]", "scaffold ticket
+  [issue ID]", "set up tests for [issue ID]", or pastes a Linear ticket.
   Reads Linear tickets directly via MCP — no need to paste content. Creates
   test skeleton + feature memory file. Does NOT implement the feature.
 model: haiku
@@ -133,7 +133,7 @@ Derive the branch type from the ticket type, as in `arc-workflow`: `feature` for
 ```
 
 Where `[slug]` is the ticket title lowercased, spaces → hyphens, max 5 words.
-Examples: `feature/FVRS-145-restaurant-favorites`, `bugfix/FVRS-152-map-annotation-crash`
+Examples: `feature/ARC-145-restaurant-favorites`, `bugfix/ARC-152-map-annotation-crash`
 
 **Create locally, from an up-to-date `develop`** (`main` for a hotfix) — never from the current HEAD:
 ```bash

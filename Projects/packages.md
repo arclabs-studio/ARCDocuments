@@ -919,11 +919,11 @@ public protocol Validator {
 
 ```swift
 // ❌ WRONG: Package knows about app
-import FavResApp
+import MyApp
 
 public struct Logger {
     func log(_ message: String) {
-        FavResApp.shared.handleLog(message)
+        MyApp.shared.handleLog(message)
     }
 }
 

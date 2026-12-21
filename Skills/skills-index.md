@@ -248,7 +248,7 @@ Agents are distinct from skills. Skills load patterns — agents execute tasks a
 | `arc-swift-debugger` | Sonnet | "Build failed", Sendable error, "no such module", test failures |
 | `arc-spm-manager` | Haiku | "Add a Swift package", "fix Package.swift", "resolve SPM conflict" |
 | `arc-xcode-explorer` | Haiku | "Where is X?", "find all ViewModels", "trace data flow for" |
-| `arc-linear-bridge` | Haiku | "Start working on FVRS-[N]", "scaffold ticket ARC-[N]" |
+| `arc-linear-bridge` | Haiku | "Start working on ARC-[N]", "scaffold ticket [issue ID]" |
 | `arc-pr-publisher` | Sonnet | "Create a PR", "publish my branch", "I'm ready to merge" |
 | `arc-release-orchestrator` | Sonnet | "Prepare a release", "bump version to X.Y.Z", "ship vX.Y.Z" |
 | `arc-testflight` | Haiku | "Send to TestFlight", "create beta build", "add testers", "distribute beta" |

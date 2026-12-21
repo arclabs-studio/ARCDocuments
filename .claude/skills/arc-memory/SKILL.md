@@ -34,7 +34,7 @@ The `/memory` directory system provides persistent context across Claude Code se
 #### Project-Level Memory (Main Repo)
 
 ```
-FavRes-iOS/
+MyApp/
 ├── memory/
 │   ├── README.md           # What this directory is for
 │   ├── ARCHITECTURE.md     # High-level architecture decisions
@@ -42,16 +42,16 @@ FavRes-iOS/
 │   ├── PATTERNS.md         # Project-specific patterns and gotchas
 │   ├── DEPENDENCIES.md     # Why we chose each dependency
 │   └── features/           # Feature-specific memory
-│       ├── FVRS-66-add-restaurant.md
-│       └── FVRS-67-search.md
+│       ├── ARC-66-add-restaurant.md
+│       └── ARC-67-search.md
 └── CLAUDE.md               # References memory/ for context
 ```
 
 #### Feature-Level Memory (Worktrees)
 
 ```
-FavRes-iOS-worktrees/
-└── FVRS-123/
+MyApp-worktrees/
+└── ARC-123/
     └── memory/
         ├── CONTEXT.md      # What this feature is about
         ├── PROGRESS.md     # What's done, what's next
@@ -83,7 +83,7 @@ When making decisions, document in `memory/DECISIONS.md`.
 #### Starting a Session
 
 1. Claude reads CLAUDE.md (which references memory/)
-2. If working on feature FVRS-XXX, read `memory/features/FVRS-XXX.md`
+2. If working on feature ARC-XXX, read `memory/features/ARC-XXX.md`
 3. Check PROGRESS.md for current state
 
 #### During a Session
@@ -97,7 +97,7 @@ When making decisions, document in `memory/DECISIONS.md`.
 ```markdown
 ## Session End Checklist
 
-- [ ] Update memory/features/FVRS-XXX.md with progress
+- [ ] Update memory/features/ARC-XXX.md with progress
 - [ ] Add any new decisions to DECISIONS.md
 - [ ] Document any patterns discovered in PATTERNS.md
 - [ ] Note blockers in feature memory if unresolved

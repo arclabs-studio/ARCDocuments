@@ -121,7 +121,7 @@ struct UserProfileTests {
 
 ```swift
 import Testing
-@testable import FavRes
+@testable import MyApp
 
 @Suite("User Entity Tests")
 struct UserTests {
@@ -166,7 +166,7 @@ struct UserTests {
 
 ```swift
 import Testing
-@testable import FavRes
+@testable import MyApp
 
 @Suite("Get User Profile Use Case Tests")
 struct GetUserProfileUseCaseTests {
@@ -282,7 +282,7 @@ final class FixtureURLProtocol: URLProtocol {
 import Foundation
 import SwiftData
 import Testing
-@testable import FavRes
+@testable import MyApp
 
 @Suite("Restaurant Sync Tests")
 struct RestaurantSyncTests {
@@ -334,7 +334,7 @@ One test covers network, decoding, mapping and persistence by their effect. Add 
 
 ```swift
 import Testing
-@testable import FavRes
+@testable import MyApp
 
 @Suite("User Profile ViewModel Tests")
 @MainActor
@@ -494,7 +494,7 @@ Test multiple scenarios efficiently:
 
 ```swift
 import Testing
-@testable import FavRes
+@testable import MyApp
 
 @Suite("Email Validation Tests")
 struct EmailValidationTests {
@@ -970,7 +970,7 @@ Call to main actor-isolated initializer 'mock' in a synchronous nonisolated cont
 
 ```swift
 import Testing
-@testable import FavRes_iOS
+@testable import MyApp
 
 @Suite("FilterRestaurantsUseCase Tests", .tags(.unit, .domain))
 @MainActor  // ✅ Required when Restaurant.mock is @MainActor isolated
@@ -1050,7 +1050,7 @@ Ambiguous use of 'unit'
 Define all tags in **ONE** file (typically the first test file alphabetically or a dedicated file):
 
 ```swift
-// FavRes-iOSTests/Helpers/TestTags.swift (or first alphabetical test file)
+// MyAppTests/Helpers/TestTags.swift (or first alphabetical test file)
 import Testing
 
 extension Tag {
