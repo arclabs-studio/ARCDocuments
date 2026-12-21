@@ -10,10 +10,13 @@
 
 - **SwiftLint configuration** - Linting rules optimized for Swift 6 and ARC Labs standards
 - **SwiftFormat configuration** - Code formatting rules for consistency
+- **Pinned tool versions** - One SwiftLint and one SwiftFormat version for local runs and CI
 - **Git hooks** - Automated pre-commit and pre-push quality checks
-- **GitHub Actions workflows** - CI/CD templates for testing, docs, and releases
+- **GitHub Actions workflows** - CI/CD templates for quality checks, tests, Git Flow and release notes
+- **Xcode Cloud scripts** - `ci_scripts/` templates for iOS apps
 - **Utility scripts** - Automation for common tasks
 - **Makefile generation** - Convenient commands for daily development
+- **Claude Code skills and agents** - Installed into `.claude/` from ARCKnowledge
 
 ---
 
@@ -25,20 +28,16 @@
 | Platforms | macOS 13.0+ / iOS 17.0+ | |
 | Xcode | 16.0+ | |
 | Git | 2.30+ | Submodule support required |
-| SwiftLint | Latest | `brew install swiftlint` |
-| SwiftFormat | Latest | `brew install swiftformat` |
+| SwiftLint | Pinned in `configs/tool-versions` | Installed by `make tools` |
+| SwiftFormat | Pinned in `configs/tool-versions` | Installed by `make tools` |
+
+SwiftLint and SwiftFormat are **not** installed with Homebrew. Homebrew has no versioned formula for either tool, so it always installs the latest release and local results stop matching CI. `ARCDevTools/configs/tool-versions` is the single source of truth for both versions.
 
 ---
 
 ## 🚀 Installation
 
-### 1. Install Required Tools
-
-```bash
-brew install swiftlint swiftformat
-```
-
-### 2. Add ARCDevTools as Submodule
+### 1. Add ARCDevTools as Submodule
 
 Navigate to your project root and add ARCDevTools:
 
@@ -50,31 +49,60 @@ git submodule update --init --recursive
 
 This creates an `ARCDevTools/` directory in your project with all configuration files and scripts.
 
-### 3. Run Setup Script
+### 2. Run Setup Script
 
 ```bash
 ./ARCDevTools/arcdevtools-setup
 ```
 
 **Setup options:**
-- `--with-workflows` - Include GitHub Actions workflows
-- `--no-workflows` - Skip workflows
-- No arguments - Interactive mode
+
+| Option | Effect |
+|--------|--------|
+| `--with-workflows` | Install GitHub Actions workflows without asking. In iOS apps it also installs Xcode Cloud `ci_scripts/` |
+| `--no-workflows` | Skip workflows and `ci_scripts/` without asking |
+| `--force`, `-f` | Overwrite the project-owned `.swiftlint.yml` and `.swiftformat` |
+| `--all-workflows` | Add the full workflow set even when the repository maintains its own CI |
+| `--help`, `-h` | Show the help message |
+| No workflow option | Interactive mode: the script asks whether to copy workflows and, in iOS apps, `ci_scripts/` |
 
 The setup script will:
-- Copy `.swiftlint.yml` to your project root
-- Copy `.swiftformat` to your project root
-- Install git hooks (pre-commit, pre-push)
+- Write `.swift-version`
+- Copy `.arc-tool-versions` and `.swiftlint.base.yml` to your project root
+- Create `.swiftlint.yml` and `.swiftformat` if they do not exist
+- Add `.arc-tools/` to `.gitignore`
+- Install git hooks (pre-commit, pre-push) and set `pull.rebase=true` in the local git config
 - Generate `Makefile` with useful commands
-- Optionally copy GitHub Actions workflows
+- Optionally copy GitHub Actions workflows and, in iOS apps, Xcode Cloud `ci_scripts/`
+- Install Claude Code skills and agents into `.claude/`
+
+**Configuration contract:**
+
+| File | Owner | On every setup run |
+|------|-------|--------------------|
+| `.arc-tool-versions` | Studio | Refreshed from `configs/tool-versions` |
+| `.swiftlint.base.yml` | Studio | Refreshed from `configs/swiftlint.base.yml`. Do not edit |
+| `.swiftlint.yml` | Project | Kept. Created from `configs/swiftlint.starter.yml` if missing. Overwritten only with `--force` |
+| `.swiftformat` | Project | Kept. Created from `configs/swiftformat` if missing. Overwritten only with `--force` |
+
+### 3. Install the Pinned Tools
+
+```bash
+make tools
+```
+
+`make tools` runs `ARCDevTools/scripts/install-tools.sh`. It downloads the SwiftLint and SwiftFormat versions pinned in `.arc-tool-versions` into `.arc-tools/bin`. Git hooks, `make lint`, `make format` and CI use those binaries. Run it again after a setup run changes the pinned versions.
 
 ### 4. Commit the Integration
 
 ```bash
-git add .gitmodules ARCDevTools/ .swiftlint.yml .swiftformat Makefile
+git add .gitmodules ARCDevTools/ .gitignore .swift-version .arc-tool-versions \
+        .swiftlint.base.yml .swiftlint.yml .swiftformat Makefile
 git commit -m "chore: integrate ARCDevTools for quality automation"
 git push
 ```
+
+If you installed workflows, add `.github/` too. In iOS apps that installed Xcode Cloud scripts, add the `ci_scripts/` directory.
 
 ---
 
@@ -82,28 +110,35 @@ git push
 
 ```
 ARCDevTools/
-├── arcdevtools-setup            # Main setup script (Swift executable)
+├── arcdevtools-setup            # Main setup script (Swift script)
 ├── configs/
-│   ├── swiftlint.yml           # SwiftLint configuration
-│   └── swiftformat             # SwiftFormat configuration
+│   ├── swiftlint.base.yml      # Studio SwiftLint rules
+│   ├── swiftlint.starter.yml   # Starter for the project's .swiftlint.yml
+│   ├── swiftformat             # SwiftFormat configuration
+│   └── tool-versions           # Pinned SwiftLint / SwiftFormat versions
 ├── hooks/
 │   ├── pre-commit              # Pre-commit hook
 │   ├── pre-push                # Pre-push hook
 │   └── install-hooks.sh        # Hook installer
 ├── scripts/
+│   ├── install-tools.sh        # Install the pinned tools into .arc-tools/bin
+│   ├── tool-env.sh             # Resolve the pinned tools (sourced by hooks and scripts)
 │   ├── lint.sh                 # Run SwiftLint
 │   ├── format.sh               # Run SwiftFormat
+│   ├── pr-ready.sh             # Run format, lint, build and tests for a Swift package
 │   ├── setup-skills.sh         # Setup Claude Code skills
 │   ├── setup-github-labels.sh  # Configure GitHub labels
-│   └── setup-branch-protection.sh # Configure branch protection
+│   ├── setup-branch-protection.sh # Configure branch protection
+│   └── ...                     # Other maintenance scripts (see scripts/README.md)
 ├── workflows-spm/               # GitHub Actions for Swift Packages
 │   ├── quality.yml
 │   ├── tests.yml
-│   ├── docs.yml
 │   ├── enforce-gitflow.yml
 │   ├── sync-develop.yml
-│   ├── validate-release.yml
-│   └── release-drafter.yml
+│   ├── release-drafter.yml
+│   ├── validate-pr-title.yml
+│   ├── docs.yml                # ARCDevTools' own CI, not installed
+│   └── validate-release.yml    # ARCDevTools' own CI, not installed
 ├── workflows-ios/               # GitHub Actions for iOS Apps
 │   ├── quality.yml
 │   ├── tests.yml
@@ -113,7 +148,11 @@ ARCDevTools/
 ├── templates/
 │   ├── PULL_REQUEST_TEMPLATE.md
 │   ├── release-drafter.yml
-│   └── markdown-link-check-config.json
+│   ├── markdown-link-check-config.json
+│   └── ci_scripts/             # Xcode Cloud scripts for iOS apps
+├── claude-hooks/               # Claude Code hook scripts
+├── .claude/skills/             # ARCDevTools skills, copied into projects
+├── docs/                       # Getting started, CI/CD, Xcode Cloud setup
 ├── ARCKnowledge/               # Nested submodule (standards)
 ├── README.md
 ├── CHANGELOG.md
@@ -128,22 +167,22 @@ ARCDevTools automatically detects your project type and generates appropriate co
 
 ### Detection Logic
 
-The setup script uses the following priority order:
+The setup script checks the directory it runs from, in this order:
 
 ```
-1. Swift Package    → Package.swift exists
-2. iOS App (xcproj) → *.xcodeproj exists
-3. iOS App (xcwork) → *.xcworkspace exists
-4. Unknown          → Prompts for manual selection
+1. Swift Package → Package.swift exists (wins when both are present)
+2. iOS App       → *.xcodeproj exists in the root or one directory below
+3. Neither       → The script prints an error and exits
 ```
+
+There is no option to force a project type. Run the script from the project root.
 
 ### Detection Indicators
 
 | Project Type | Detection File | Primary Indicator |
 |--------------|----------------|-------------------|
 | Swift Package | `Package.swift` | SPM manifest present |
-| iOS App | `*.xcodeproj` | Xcode project bundle |
-| iOS Workspace | `*.xcworkspace` | Xcode workspace (CocoaPods, multi-project) |
+| iOS App | `*.xcodeproj` | Xcode project bundle, in the root or one directory below |
 
 ### Files Generated by Project Type
 
@@ -151,133 +190,53 @@ The setup script uses the following priority order:
 
 | File | Description |
 |------|-------------|
-| `.swiftlint.yml` | Configured for `Sources/`, `Tests/` paths |
-| `.swiftformat` | Standard Swift 6 formatting |
+| `.swiftlint.yml` | Starter that includes `Sources`, `Tests`, `Examples` |
+| `.swiftformat` | Copy of `configs/swiftformat` |
 | `Makefile` | Uses `swift build`, `swift test` |
 | `.git/hooks/pre-commit` | Formats and lints staged files |
 | `.git/hooks/pre-push` | Runs SwiftLint + SwiftFormat checks (no tests — CI gates tests) |
-| `.github/workflows/*.yml` | Copied from `workflows-spm/` (macOS + Linux) |
+| `.github/workflows/*.yml` | Copied from `workflows-spm/` |
 
 **iOS App:**
 
 | File | Description |
 |------|-------------|
-| `.swiftlint.yml` | Configured for app target paths |
-| `.swiftformat` | Standard Swift 6 formatting |
+| `.swiftlint.yml` | Same starter. Edit `included:` to match the app's directories |
+| `.swiftformat` | Copy of `configs/swiftformat` |
 | `Makefile` | Uses `xcodebuild build`, `xcodebuild test` |
 | `.git/hooks/pre-commit` | Formats and lints staged files |
 | `.git/hooks/pre-push` | Runs SwiftLint + SwiftFormat checks (no tests — CI gates tests) |
-| `.github/workflows/*.yml` | Copied from `workflows-ios/` (macOS + iOS Simulator) |
+| `.github/workflows/*.yml` | `quality.yml` and `tests.yml` from `workflows-ios/`, shared workflows from `workflows-spm/` |
+| `ci_scripts/*.sh` | Xcode Cloud scripts, placed next to the Xcode project |
 
 ### Makefile Differences
 
-**Swift Package Makefile:**
+`arcdevtools-setup` generates the Makefile. Both project types have the same targets: `help`, `tools`, `lint`, `format`, `fix`, `build`, `test`, `setup`, `hooks`, `clean`. The quality targets (`tools`, `lint`, `format`, `fix`) are identical. The rest differ:
 
-```makefile
-# Build using SPM
-build:
-	swift build
+| Target | Swift Package | iOS App |
+|--------|---------------|---------|
+| `build` | `swift build` | `xcodebuild build` with `-scheme` and `-destination`, code signing disabled |
+| `test` | `swift test --parallel` | `xcodebuild test` with `-scheme` and `-destination`, code signing disabled |
+| `clean` | Removes `.build` and `DerivedData` in the project | Removes `DerivedData` in the project and runs `xcodebuild clean` |
 
-# Test using SPM
-test:
-	swift test --parallel
+In iOS apps the setup script detects the first scheme of the Xcode project and writes it to the `SCHEME` variable. If it finds none, pass it on the command line: `make build SCHEME=MyApp`. `DESTINATION` has a default simulator and can be overridden the same way.
 
-# Clean SPM artifacts
-clean:
-	swift package clean
-	rm -rf .build
-```
-
-**iOS App Makefile:**
-
-```makefile
-# Variables (auto-detected or customizable)
-SCHEME = YourApp
-DESTINATION = platform=iOS Simulator,name=iPhone 16
-PROJECT = YourApp.xcodeproj
-
-# Build using xcodebuild
-build:
-	xcodebuild build \
-		-project "$(PROJECT)" \
-		-scheme "$(SCHEME)" \
-		-destination "$(DESTINATION)" \
-		-configuration Debug \
-		CODE_SIGNING_ALLOWED=NO
-
-# Test using xcodebuild
-test:
-	xcodebuild test \
-		-project "$(PROJECT)" \
-		-scheme "$(SCHEME)" \
-		-destination "$(DESTINATION)" \
-		-configuration Debug \
-		CODE_SIGNING_ALLOWED=NO
-
-# Clean Xcode artifacts
-clean:
-	xcodebuild clean \
-		-project "$(PROJECT)" \
-		-scheme "$(SCHEME)"
-	rm -rf ~/Library/Developer/Xcode/DerivedData
-```
+The Makefile is regenerated on every setup run. Do not edit it by hand.
 
 ### GitHub Actions Workflow Differences
 
-**Swift Package (`tests.yml`):**
+The templates are the source of truth. Read them in ARCDevTools instead of copying them:
 
-```yaml
-jobs:
-  test-macos:
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v4
-      - run: swift test --parallel
+| | Swift Package | iOS App |
+|---|---|---|
+| **Template** | `ARCDevTools/workflows-spm/tests.yml` | `ARCDevTools/workflows-ios/tests.yml` |
+| **Jobs** | `check-platforms`, `test-macos`, `test-linux` | `build-and-test` |
+| **Runners** | macOS and Linux | macOS only |
+| **Linux** | Skipped when `Package.swift` declares `platforms:` | Not applicable |
+| **Scheme and simulator** | Not applicable | Detected in the job. Set the `XCODE_SCHEME` repository variable to choose the scheme |
+| **Coverage** | Fails below `COVERAGE_MIN` (default 80), warns below `COVERAGE_TARGET` (default 100) | Fails below `COVERAGE_MIN` (default 80) |
 
-  test-linux:
-    runs-on: ubuntu-latest
-    container: swift:6.0
-    steps:
-      - uses: actions/checkout@v4
-      - run: swift test --parallel
-```
-
-**iOS App (`tests.yml`):**
-
-```yaml
-jobs:
-  test-ios:
-    runs-on: macos-15
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          submodules: recursive
-
-      - name: Select Xcode
-        run: sudo xcode-select -s /Applications/Xcode_16.2.app
-
-      - name: Test
-        run: |
-          xcodebuild test \
-            -scheme "YourApp" \
-            -destination "platform=iOS Simulator,name=iPhone 16" \
-            CODE_SIGNING_ALLOWED=NO
-```
-
-### Manual Project Type Override
-
-If auto-detection fails or you need to force a specific type:
-
-```bash
-# Force Swift Package configuration
-./ARCDevTools/arcdevtools-setup --type package
-
-# Force iOS App configuration
-./ARCDevTools/arcdevtools-setup --type ios-app
-
-# Interactive mode (prompts for selection)
-./ARCDevTools/arcdevtools-setup --type prompt
-```
+`COVERAGE_MIN` and `COVERAGE_TARGET` are repository variables.
 
 ---
 
@@ -289,13 +248,18 @@ After setup, use the generated Makefile:
 
 ```bash
 make help      # Show all available commands
+make tools     # Install the pinned SwiftLint and SwiftFormat into .arc-tools/
 make lint      # Run SwiftLint
 make format    # Check formatting (dry-run)
 make fix       # Apply SwiftFormat
+make build     # Build the package or the app
+make test      # Run tests
 make setup     # Re-run ARCDevTools setup
 make hooks     # Re-install git hooks only
 make clean     # Clean build artifacts
 ```
+
+`make build` and `make test` are the CI and headless path. Agents build and test through the Xcode MCP (see the `arc-mcp-xcode` skill).
 
 ### Manual Access
 
@@ -303,14 +267,17 @@ All resources are directly accessible in the `ARCDevTools/` directory:
 
 ```bash
 # Configuration files
-ARCDevTools/configs/swiftlint.yml
+ARCDevTools/configs/swiftlint.base.yml
+ARCDevTools/configs/swiftlint.starter.yml
 ARCDevTools/configs/swiftformat
+ARCDevTools/configs/tool-versions
 
 # Git hooks
 ARCDevTools/hooks/pre-commit
 ARCDevTools/hooks/pre-push
 
 # Utility scripts
+ARCDevTools/scripts/install-tools.sh
 ARCDevTools/scripts/lint.sh
 ARCDevTools/scripts/format.sh
 
@@ -323,7 +290,7 @@ ARCDevTools/workflows-ios/*.yml   # For iOS Apps
 
 ## 🪝 Git Hooks
 
-ARCDevTools installs automatic quality checks via Git hooks.
+ARCDevTools installs automatic quality checks via Git hooks. Both hooks use the pinned SwiftLint and SwiftFormat. If a tool is missing or its version differs from the pin, the hook prints a warning that tells you to run `make tools`.
 
 ### Pre-commit Hook
 
@@ -332,16 +299,17 @@ Runs automatically before each commit:
 1. Detects staged Swift files
 2. Runs SwiftFormat automatically (auto-fixes)
 3. Re-stages formatted files
-4. Runs SwiftLint in strict mode
+4. Runs SwiftLint in strict mode on the staged files inside the `included:` paths of `.swiftlint.yml`
 5. **Blocks commit if errors exist**
 
 ### Pre-push Hook
 
 Runs automatically before each push:
 
-1. Runs SwiftLint (strict) and SwiftFormat (`--lint`) across the repo
-2. **Blocks push if there are violations**
-3. Bypass with `SKIP_HOOKS=1 git push` (not recommended)
+1. **Blocks deletion and non-fast-forward pushes of `main` and `develop`**. Override a deliberate push with `PROTECTED_BRANCH_OVERRIDE=1 git push`
+2. Runs SwiftLint (strict) and SwiftFormat (`--lint`) across the repo
+3. **Blocks push if there are violations**
+4. Bypass with `SKIP_HOOKS=1 git push` (not recommended). This skips the whole hook, including the protected-branch check
 
 > Tests are intentionally **not** run here — `xcodebuild test` / `swift test`
 > are slow and environment-fragile (SPM resolution failures would block
@@ -352,15 +320,25 @@ Runs automatically before each push:
 
 ## 🧹 SwiftLint Configuration
 
-**File**: `configs/swiftlint.yml`
+**Files**:
+
+- `configs/swiftlint.base.yml` — the studio rules. Copied to the project as `.swiftlint.base.yml` on every setup run.
+- `configs/swiftlint.starter.yml` — the starter for the project's `.swiftlint.yml`. It sets `parent_config: .swiftlint.base.yml` and the `included:` paths.
 
 ### Included Directories
+
+Set in the project's `.swiftlint.yml`. The starter includes:
+
 - `Sources`
 - `Tests`
+- `Examples`
+
+The base file has no `included:` block.
 
 ### Excluded Directories
 - `.build`, `DerivedData`, `Pods`, `Carthage`
-- `ARCDevTools`, `*/Generated/*`
+- `ARCDevTools`, `Tools/ARCDevTools`, `.arc-tools`
+- `*/Generated/*`, `*.generated.swift`
 
 ### Disabled Rules
 
@@ -387,7 +365,11 @@ Runs automatically before each push:
 ```yaml
 # ViewModels must use @Observable
 observable_viewmodel:
-  regex: "final\\s+class\\s+\\w+ViewModel(?!.*@Observable)"
+  regex: "(?<!@Observable\\n)final\\s+class\\s+\\w+ViewModel"
+  excluded_match_kinds:
+    - comment
+    - doccomment
+    - string
   message: "ViewModels must use @Observable in Swift 6"
   severity: warning
 
@@ -410,15 +392,20 @@ no_force_try:
   severity: error
 ```
 
-### Opt-in Rules Enabled (40+)
+### Opt-in Rules Enabled
 
-- `array_init`, `closure_spacing`, `empty_count`, `explicit_init`
-- `force_unwrapping`, `implicit_return`, `first_where`, `last_where`
-- `multiline_arguments`, `multiline_function_chains`, `multiline_parameters`
+- `array_init`, `closure_end_indentation`, `closure_spacing`
+- `contains_over_filter_count`, `contains_over_filter_is_empty`, `contains_over_first_not_nil`
+- `discouraged_object_literal`, `empty_count`, `empty_string`, `explicit_init`
+- `fatal_error_message`, `first_where`, `flatmap_over_map_reduce`, `force_unwrapping`
+- `implicit_return`, `joined_default_parameter`, `last_where`
+- `literal_expression_end_indentation`, `multiline_function_chains`
 - `operator_usage_whitespace`, `overridden_super_call`
-- `redundant_nil_coalescing`, `sorted_first_last`, `toggle_bool`
-- `vertical_whitespace_closing_braces`, `vertical_whitespace_opening_braces`
-- And more...
+- `prefer_self_type_over_type_of_self`, `redundant_nil_coalescing`, `redundant_type_annotation`
+- `sorted_first_last`, `toggle_bool`, `unneeded_parentheses_in_closure_argument`
+- `vertical_whitespace_closing_braces`, `vertical_whitespace_opening_braces`, `yoda_condition`
+
+`multiline_arguments`, `multiline_parameters` and `multiline_literal_brackets` are not enabled. They conflict with the `after-first` wrapping that SwiftFormat applies.
 
 ### Analyzer Rules
 
@@ -435,7 +422,6 @@ no_force_try:
 
 | Option | Value | Description |
 |--------|-------|-------------|
-| `--swiftversion` | 6.0 | Swift 6 support |
 | `--indent` | 4 | 4-space indentation |
 | `--maxwidth` | 120 | Maximum line width |
 | `--allman` | false | K&R brace style |
@@ -446,15 +432,15 @@ no_force_try:
 
 | Option | Value |
 |--------|-------|
-| `--wraparguments` | before-first |
-| `--wrapparameters` | before-first |
-| `--wrapcollections` | before-first |
+| `--wraparguments` | after-first |
+| `--wrapparameters` | after-first |
+| `--wrapcollections` | after-first |
+| `--closingparen` | same-line |
 
 ### Imports
 
 | Option | Value |
 |--------|-------|
-| `--organizeimports` | alphabetized |
 | `--importgrouping` | testable-bottom |
 
 ### Attributes (ARC Labs Style)
@@ -462,14 +448,14 @@ no_force_try:
 | Option | Value | Example |
 |--------|-------|---------|
 | `--type-attributes` | prev-line | `@MainActor` on separate line |
-| `--func-attributes` | prev-line | `@discardableResult` on separate line |
-| `--stored-var-attributes` | same-line | `@Published var` on same line |
+| `--func-attributes` | same-line | `@discardableResult func` on same line |
+| `--stored-var-attributes` | same-line | `@State private var` on same line |
 | `--computed-var-attributes` | same-line | |
-| `--complex-attributes` | prev-line | Complex attributes on separate line |
+| `--complex-attributes` | same-line | Attributes with arguments on same line |
 
 ### Exclusions
 
-`.build`, `DerivedData`, `Pods`, `Carthage`, `Generated`
+`.build`, `DerivedData`, `Pods`, `Carthage`, `Generated`, `ARCDevTools`, `Tools/ARCDevTools`, `.arc-tools`
 
 ---
 
@@ -478,19 +464,22 @@ no_force_try:
 ARCDevTools provides workflow templates organized by project type:
 
 - **Swift Packages**: `ARCDevTools/workflows-spm/`
-- **iOS Apps**: `ARCDevTools/workflows-ios/`
+- **iOS Apps**: `ARCDevTools/workflows-ios/`, plus the shared workflows in `ARCDevTools/workflows-spm/`
 
 ### Swift Package Workflows (`workflows-spm/`)
 
 | Workflow | Trigger | Description |
 |----------|---------|-------------|
 | `quality.yml` | push/PR | SwiftLint, SwiftFormat, Markdown link check |
-| `tests.yml` | push/PR | Tests on macOS 15 and Linux (Swift 6.0) |
-| `docs.yml` | push main | Generate and publish DocC documentation |
+| `tests.yml` | push/PR | Tests on macOS and Linux, with the coverage gate |
 | `enforce-gitflow.yml` | PR | Validate Git Flow rules and conventional commits |
 | `sync-develop.yml` | push main | Auto-sync main → develop |
-| `validate-release.yml` | tag v*.* | Validate and create releases from tags |
-| `release-drafter.yml` | push/PR main | Auto-draft release notes from PRs |
+| `release-drafter.yml` | push main/PR | Auto-draft release notes from PRs |
+| `validate-pr-title.yml` | PR | Require the `[CATEGORY][TICKET-ID] Description` title format |
+
+`workflows-spm/` also contains `docs.yml` and `validate-release.yml`. They are ARCDevTools' own CI and the setup script does not install them.
+
+`quality.yml` installs SwiftLint and SwiftFormat with `scripts/install-tools.sh`, at the versions in `.arc-tool-versions`.
 
 ### Git Flow Validations (enforce-gitflow.yml)
 
@@ -499,76 +488,76 @@ ARCDevTools provides workflow templates organized by project type:
 - Only `develop` or `hotfix/*` can target `main`
 - Validates conventional commit format (warning)
 
-### iOS App Workflows (`workflows-ios/`)
+### PR Title Validation (validate-pr-title.yml)
 
-| Workflow | Trigger | Description |
-|----------|---------|-------------|
-| `quality.yml` | push/PR | SwiftLint, SwiftFormat checks |
-| `tests.yml` | push/PR | Tests on macOS with iOS Simulator |
-| `enforce-gitflow.yml` | PR | Validate Git Flow rules and conventional commits |
-| `sync-develop.yml` | push main | Auto-sync main → develop |
-| `release-drafter.yml` | push/PR main | Auto-draft release notes from PRs |
+- `[CATEGORY]` is mandatory: `FEATURE`, `BUGFIX`, `HOTFIX`, `DOCS` or `CHORE`
+- `[TICKET-ID]` is optional
+- Example: `[FEATURE][ARC-123] Add restaurant search`
+
+### iOS App Workflows
+
+| Workflow | Source | Trigger | Description |
+|----------|--------|---------|-------------|
+| `quality.yml` | `workflows-ios/` | push/PR | SwiftLint, SwiftFormat, Markdown link check |
+| `tests.yml` | `workflows-ios/` | push/PR | Build and tests on an iOS Simulator, with the coverage gate |
+| `enforce-gitflow.yml` | `workflows-spm/` | PR | Validate Git Flow rules and conventional commits |
+| `sync-develop.yml` | `workflows-spm/` | push main | Auto-sync main → develop |
+| `release-drafter.yml` | `workflows-spm/` | push main/PR | Auto-draft release notes from PRs |
+| `validate-pr-title.yml` | `workflows-spm/` | PR | Require the `[CATEGORY][TICKET-ID] Description` title format |
 
 ### Installing Workflows
 
-Copy workflows to your project:
+Install workflows with the setup script. It detects the project type:
 
 ```bash
-# During setup (interactive - auto-detects project type)
 ./ARCDevTools/arcdevtools-setup --with-workflows
-
-# Or manually for Swift Packages
-mkdir -p .github/workflows
-cp ARCDevTools/workflows-spm/*.yml .github/workflows/
-
-# Or manually for iOS Apps
-mkdir -p .github/workflows
-cp ARCDevTools/workflows-ios/*.yml .github/workflows/
 ```
+
+The script also copies `PULL_REQUEST_TEMPLATE.md`, `markdown-link-check-config.json` and the `release-drafter.yml` configuration into `.github/`.
+
+Do not copy `workflows-spm/*.yml` by hand. That also copies `docs.yml` and `validate-release.yml`, which only work in ARCDevTools.
+
+### Repositories With Their Own CI
+
+Every workflow the script writes starts with the header `# ARCDevTools Workflow Template`. The script uses that header to tell its own files from the project's files:
+
+- A workflow with the header is refreshed on every run with workflows enabled.
+- A workflow without the header belongs to the project. The script never overwrites it.
+- If `.github/workflows/` contains a workflow without the header, the script adds no new workflows. It only refreshes the ones it generated. Workflows whose name starts with `claude` do not count.
+- `--all-workflows` installs the full template set anyway.
+
+### Xcode Cloud (`ci_scripts/`)
+
+In iOS apps the setup script can install the Xcode Cloud scripts from `templates/ci_scripts/`: `ci_post_clone.sh`, `ci_pre_xcodebuild.sh` and `ci_post_xcodebuild.sh`. It places `ci_scripts/` in the directory that contains the Xcode project, which is where Xcode Cloud looks for it. See `ARCDevTools/docs/xcode-cloud-setup.md` for the workflow configuration.
 
 ---
 
 ## 🤖 Claude Code Skills
 
-ARCDevTools includes ARCKnowledge, which provides specialized Claude Code skills for ARC Labs development patterns. **Skills are installed automatically** when you run `arcdevtools-setup`.
+ARCDevTools includes ARCKnowledge, which provides specialized Claude Code skills and agents for ARC Labs development patterns. **Skills and agents are installed automatically** when you run `arcdevtools-setup`.
 
 ### How It Works
 
-Claude Code only discovers skills in `.claude/skills/` at the project root. The setup script automatically:
-1. **Copies** ARCDevTools-specific skills (like `arc-package-validator`)
-2. **Symlinks** ARCKnowledge skills to maintain single source of truth
-3. **Updates `.gitignore`** to exclude symlinked skills
+Claude Code only discovers skills in `.claude/skills/` and agents in `.claude/agents/` at the project root. The setup script automatically:
+1. **Copies** every skill in `ARCDevTools/.claude/skills/` (like `arc-package-validator`)
+2. **Symlinks** every skill in `ARCDevTools/ARCKnowledge/.claude/skills/` to maintain single source of truth
+3. **Symlinks** every `arc-*.md` agent in `ARCDevTools/ARCKnowledge/.claude/agents/` into `.claude/agents/`
+4. **Updates `.gitignore`** to exclude the symlinked skills and agents
+
+A skill or agent that already exists in the project is not replaced by a symlink.
 
 This happens automatically during `./ARCDevTools/arcdevtools-setup` — no additional steps required.
 
 ### Available Skills
 
-| Skill | Purpose |
-|-------|---------|
-| `/arc-swift-architecture` | Clean Architecture, MVVM+C patterns |
-| `/arc-tdd-patterns` | Swift Testing framework, TDD workflow |
-| `/arc-quality-standards` | Code review, SwiftLint, accessibility |
-| `/arc-data-layer` | Repositories, API clients, caching |
-| `/arc-presentation-layer` | Views, ViewModels, navigation |
-| `/arc-workflow` | Git commits, branches, PRs |
-| `/arc-project-setup` | New packages/apps, CI/CD setup |
-| `/arc-package-validator` | Validate packages against ARC standards |
+The installed set is whatever the ARCDevTools version in the project contains. See [`Skills/skills-index.md`](../Skills/skills-index.md) for the ARCKnowledge skills and when to use each one.
 
 ### Verifying Skills
 
-After setup, you should see:
+After setup, the script prints each skill as `(copied)` or `(linked)` and each agent as `(linked)`. Check the result with:
 
-```
-🤖 Installing Claude Code skills...
-   arc-package-validator (copied)
-   arc-data-layer (linked)
-   arc-presentation-layer (linked)
-   arc-project-setup (linked)
-   arc-quality-standards (linked)
-   arc-swift-architecture (linked)
-   arc-tdd-patterns (linked)
-   arc-workflow (linked)
-   .gitignore updated with symlinked skills
+```bash
+ls -la .claude/skills/ .claude/agents/
 ```
 
 ### Manual Re-installation
@@ -588,7 +577,7 @@ If skills need to be reinstalled:
 ```bash
 # Skills not showing up after setup
 ls -la .claude/skills/
-# Should show arc-* directories (some symlinks, some copied)
+# Should show skill directories (symlinks to ARCKnowledge, copies from ARCDevTools)
 
 # ARCKnowledge submodule not initialized
 git submodule update --init --recursive
@@ -600,6 +589,21 @@ git submodule update --init --recursive
 ---
 
 ## 🛠️ Utility Scripts
+
+### install-tools.sh
+
+Installs the pinned SwiftLint and SwiftFormat into `.arc-tools/bin`. `make tools` runs it:
+
+```bash
+./ARCDevTools/scripts/install-tools.sh              # Install both tools
+./ARCDevTools/scripts/install-tools.sh swiftlint    # Install one tool
+./ARCDevTools/scripts/install-tools.sh --force      # Reinstall
+```
+
+**Features:**
+- Reads the versions from `.arc-tool-versions`, or from `configs/tool-versions` if the project file does not exist
+- Idempotent: a tool already installed at the pinned version is left alone
+- Works on macOS and Linux
 
 ### setup-skills.sh
 
@@ -617,7 +621,7 @@ Configures Claude Code skills by creating symlinks from project root to ARCKnowl
 
 ### setup-github-labels.sh
 
-Configures 15 categorized labels in your GitHub repository:
+Creates the labels used by Release Drafter and PR categorization:
 
 ```bash
 ./ARCDevTools/scripts/setup-github-labels.sh
@@ -625,7 +629,9 @@ Configures 15 categorized labels in your GitHub repository:
 
 **Requires**: `gh auth login` first
 
-**Categories**: features, bugs, docs, enhancement, breaking, etc.
+**Categories**: features, bug fixes, documentation, architecture, maintenance, security, version bumps, workflow
+
+**Target**: the repository in the script's `REPO` variable, which is set to `arclabs-studio/ARCDevTools`.
 
 ### setup-branch-protection.sh
 
@@ -640,34 +646,47 @@ Configures branch protection rules:
 - `develop`: Non-strict status checks
 - Disables force push and branch deletion
 
+**Target**: the repository in the script's `REPO` variable, which is set to `arclabs-studio/ARCDevTools`.
+
 ---
 
 ## 🔄 Updating ARCDevTools
 
-To get the latest configurations and scripts:
+Projects pin ARCDevTools to a release tag, never to a branch. To move to a newer release:
 
 ```bash
 cd ARCDevTools
-git pull origin main
+git fetch --tags
+git checkout <tag>                        # The release tag to adopt
+git submodule update --init --recursive   # Nested ARCKnowledge at that release
 cd ..
-./ARCDevTools/arcdevtools-setup  # Re-run setup to update configs
-git add ARCDevTools
-git commit -m "chore: update ARCDevTools to latest version"
+./ARCDevTools/arcdevtools-setup  # Re-run setup to refresh configs
+make tools                       # Install the pinned tools of that release
+git add ARCDevTools .arc-tool-versions .swiftlint.base.yml Makefile
+git commit -m "chore(deps): update ARCDevTools to <tag>"
 ```
+
+`.swiftlint.yml` and `.swiftformat` are project-owned. The setup run keeps them, so stage them only if you edited them. If the run refreshed workflows or linked new skills, stage `.github/` and `.gitignore` too.
 
 ---
 
 ## ⚙️ Customization
 
-After setup, you can customize the copied configurations without affecting ARCDevTools:
+`.swiftlint.yml` and `.swiftformat` belong to the project. Customize them without affecting ARCDevTools. Do not edit `.swiftlint.base.yml`: the setup script overwrites it on every run.
 
 ### Project-Specific SwiftLint Rules
 
 ```yaml
 # .swiftlint.yml (your project root)
 
-# Inherit from base config
-parent_config: .swiftlint.yml
+# Inherit the studio rules
+parent_config: .swiftlint.base.yml
+
+# Paths to lint
+included:
+  - Sources
+  - Tests
+  - Examples
 
 # Project-specific overrides
 disabled_rules:
@@ -697,7 +716,7 @@ let veryLongString = "..."
 // swiftlint:disable:this file_length
 ```
 
-**Note**: Customizations are preserved when updating ARCDevTools.
+**Note**: Customizations are preserved when updating ARCDevTools, unless you run the setup script with `--force`.
 
 ---
 
@@ -738,11 +757,23 @@ export PATH="$PATH:/opt/homebrew/bin"
 
 ```bash
 # Verify installation
-which swiftlint
-which swiftformat
+ls .arc-tools/bin
+
+# Install the pinned versions
+make tools
 
 # Reinstall if needed
-brew reinstall swiftlint swiftformat
+./ARCDevTools/scripts/install-tools.sh --force
+```
+
+### Tool Version Differs From the Pin
+
+```bash
+# Warning: swiftlint <version> found, but this project is pinned to <version>
+
+# The hooks and scripts found a tool on PATH with another version.
+# Install the pinned versions:
+make tools
 ```
 
 ### Pre-commit Hook Not Running
@@ -776,7 +807,7 @@ git submodule update --init --force
 ./ARCDevTools/arcdevtools-setup
 
 # Verify configs exist
-ls -la .swiftlint.yml .swiftformat
+ls -la .swiftlint.yml .swiftlint.base.yml .swiftformat .arc-tool-versions
 ```
 
 ### iOS App: Wrong Paths in SwiftLint
@@ -784,26 +815,25 @@ ls -la .swiftlint.yml .swiftformat
 ```bash
 # Error: No lintable files found at paths: 'Sources'
 
-# This happens when SwiftLint is configured for packages but you have an iOS app
+# This happens because the starter .swiftlint.yml lists the Swift Package
+# directories. The file is project-owned, so the setup script does not change it.
 
-# Solution 1: Re-run setup with correct detection
-./ARCDevTools/arcdevtools-setup --type ios-app
-
-# Solution 2: Manually edit .swiftlint.yml
+# Solution: Edit .swiftlint.yml
 # Change:
 #   included:
 #     - Sources
 #     - Tests
+#     - Examples
 # To:
 #   included:
-#     - YourAppName
-#     - YourAppNameTests
+#     - MyApp
+#     - MyAppTests
 ```
 
 ### iOS App: xcodebuild Scheme Not Found
 
 ```bash
-# Error: xcodebuild: error: Unable to find a scheme named "YourApp"
+# Error: xcodebuild: error: Unable to find a scheme named "MyApp"
 
 # Solution 1: List available schemes
 xcodebuild -list
@@ -811,8 +841,8 @@ xcodebuild -list
 # Solution 2: Ensure scheme is shared
 # In Xcode: Product → Scheme → Manage Schemes → Check "Shared"
 
-# Solution 3: Update Makefile with correct scheme name
-# Edit Makefile and change SCHEME variable
+# Solution 3: Pass the scheme on the command line
+make build SCHEME=MyApp
 ```
 
 ### iOS App: Simulator Not Found
@@ -821,50 +851,36 @@ xcodebuild -list
 # Error: Unable to find a destination matching the provided destination specifier
 
 # Solution 1: List available destinations
-xcodebuild -scheme "YourApp" -showdestinations
+xcodebuild -scheme "MyApp" -showdestinations
 
-# Solution 2: Update destination in Makefile
-# Change DESTINATION to an available simulator:
-DESTINATION = platform=iOS Simulator,name=iPhone 15,OS=17.5
-```
-
-### iOS App: Pre-push Hook Fails
-
-```bash
-# Error: xcodebuild requires a project to be specified
-
-# Solution: Edit .git/hooks/pre-push to include -project flag
-# Find the xcodebuild line and add:
-xcodebuild test \
-  -project "YourApp.xcodeproj" \
-  -scheme "YourApp" \
-  ...
+# Solution 2: Pass an available simulator on the command line
+make test DESTINATION="platform=iOS Simulator,name=<simulator name>"
 ```
 
 ### iOS App: GitHub Actions Fails with Code Signing
 
 ```bash
-# Error: Code Signing Error: Signing for "YourApp" requires a development team
+# Error: Code Signing Error: Signing for "MyApp" requires a development team
 
 # Solution: Ensure CODE_SIGNING_ALLOWED=NO is set in xcodebuild commands
 xcodebuild build \
-  -scheme "YourApp" \
-  -destination "platform=iOS Simulator,name=iPhone 16" \
+  -scheme "MyApp" \
+  -destination "platform=iOS Simulator,name=<simulator name>" \
   CODE_SIGNING_ALLOWED=NO  # ← This is required for CI
 ```
 
 ### iOS App: Workflows Run on Linux (Fail)
 
-```yaml
+```bash
 # Error: Tests fail on ubuntu-latest
 
-# This happens if you copied package workflows instead of iOS app workflows
+# This happens if the project has the package tests.yml instead of the iOS one.
+# iOS apps need ARCDevTools/workflows-ios/tests.yml, which runs on macOS only.
 
-# Solution: Use iOS-specific workflow (macos-only)
-jobs:
-  test:
-    runs-on: macos-15  # ← Must be macOS for iOS apps
-    # NOT: runs-on: ubuntu-latest
+# Solution: Delete the wrong file and re-run setup from the app root
+# (add --all-workflows if the repository has its own CI workflows)
+rm .github/workflows/tests.yml
+./ARCDevTools/arcdevtools-setup --with-workflows
 ```
 
 ---

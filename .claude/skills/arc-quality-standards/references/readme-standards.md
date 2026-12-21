@@ -163,22 +163,18 @@ For complete architecture guidelines, see [ARCKnowledge](https://github.com/arcl
 
 ## 🛠️ Development
 
-### Prerequisites
-
-\`\`\`bash
-# Install required tools
-brew install swiftlint swiftformat
-\`\`\`
-
 ### Setup
 
 \`\`\`bash
-# Clone the repository
-git clone https://github.com/arclabs-studio/ProjectName.git
+# Clone the repository with its submodules
+git clone --recurse-submodules https://github.com/arclabs-studio/ProjectName.git
 cd ProjectName
 
 # Run setup (if using ARCDevTools)
-swift run arcdevtools-setup
+./ARCDevTools/arcdevtools-setup
+
+# Install the pinned SwiftLint and SwiftFormat into .arc-tools/bin
+make tools
 
 # Build the project
 swift build

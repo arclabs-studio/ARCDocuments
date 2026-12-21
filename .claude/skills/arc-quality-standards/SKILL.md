@@ -326,10 +326,10 @@ User says: "Review this View for quality issues"
 ### Setting up SwiftLint for a new project
 User says: "Configure SwiftLint for my package"
 
-1. Install: `brew install swiftlint`
-2. Copy `.swiftlint.yml` from ARCDevTools
-3. Add custom rules (no_force_cast, no_force_try, no_print)
-4. Set up pre-commit hook
+1. Add ARCDevTools as a submodule and run `./ARCDevTools/arcdevtools-setup`
+2. Run `make tools` to install the pinned SwiftLint and SwiftFormat
+3. Set the `included:` paths in `.swiftlint.yml`; the studio rules (`no_force_cast`, `no_force_try`) come from `.swiftlint.base.yml`
+4. The setup installs the pre-commit and pre-push hooks
 5. Result: Automated quality checks on every commit
 
 ## Related Skills
