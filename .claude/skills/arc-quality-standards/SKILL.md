@@ -95,15 +95,10 @@ no_force_try:
   regex: 'try!'
   severity: error
 
-no_print:
-  regex: '\bprint\('
-  message: "Use ARCLogger instead of print()"
-  severity: warning
-
 # Metrics
 line_length: 120 (warning) / 150 (error)
-file_length: 400 (warning) / 500 (error)
-function_body_length: 40 (warning) / 60 (error)
+file_length: 500 (warning) / 1000 (error)
+function_body_length: 50 (warning) / 100 (error)
 ```
 
 ### SwiftFormat Key Settings
@@ -113,12 +108,12 @@ function_body_length: 40 (warning) / 60 (error)
 --maxwidth 120
 --allman false
 --self remove
---type-attributes same-line
+--type-attributes prev-line
 --func-attributes same-line
 --wraparguments after-first
 --wrapparameters after-first
 --wrapcollections after-first
---closingparen balanced
+--closingparen same-line
 ```
 
 ### Multiline Declarations (after-first)
@@ -289,7 +284,7 @@ For complete guidelines:
 - Force unwrapping in production code
 - Using `print()` instead of ARCLogger
 - Magic numbers without named constants
-- Massive files (>500 lines) or functions (>60 lines)
+- Massive files (>500 lines) or functions (>50 lines)
 - Missing access control on public APIs
 - Stringly-typed code (use enums/structs)
 - Fixed font sizes (breaks Dynamic Type)
