@@ -108,39 +108,63 @@ final class UserRemoteDataSource: UserRemoteDataSourceProtocol {
 }
 ```
 
-### Local Data Source (SwiftData)
+### Local Persistence (SwiftData)
+
+`swiftdata-architecture` is the binding rule. In short:
+
+- The `@Model` is the domain model. No parallel entity and no `@Model` ↔ DTO conversion for persisted data; the DTO → `@Model` mapping lives at the boundary with the remote data source.
+- The repository implementation is a `@ModelActor actor`, created off the main actor, never wrapping `mainContext`. It is the single write point.
+- Only `Sendable` values or `PersistentIdentifier` cross actors.
+- Views read with `@Query`. Every write goes through a Use Case and the repository.
+- `ModelContainer` is configured once at the app entry point; in-memory in previews and tests.
+- Migrations are versioned (`VersionedSchema` + `SchemaMigrationPlan`), tested before shipping, never destructive without approval.
 
 ```swift
-protocol UserLocalDataSourceProtocol: Sendable {
-    func getUser(by id: UUID) async throws -> UserDTO
-    func saveUser(_ user: UserDTO) async throws
+protocol FavoritesRepositoryProtocol: Sendable {
+    func setFavorite(_ isFavorite: Bool, restaurantID: PersistentIdentifier) async throws
 }
 
-final class UserLocalDataSource: UserLocalDataSourceProtocol {
-    private let modelContext: ModelContext
+@ModelActor
+actor RestaurantStore {
 
-    init(modelContext: ModelContext) {
-        self.modelContext = modelContext
-    }
+    /// Maps DTO → `@Model` at the boundary. Idempotent: keyed by the remote id.
+    func upsert(_ dtos: [RestaurantDTO]) throws {
+        for dto in dtos {
+            let remoteID = dto.id
+            let descriptor = FetchDescriptor<Restaurant>(predicate: #Predicate { $0.remoteID == remoteID })
 
-    func getUser(by id: UUID) async throws -> UserDTO {
-        let predicate = #Predicate<UserModel> { user in
-            user.id == id
+            if let existing = try modelContext.fetch(descriptor).first {
+                existing.name = dto.name
+            } else {
+                modelContext.insert(Restaurant(remoteID: dto.id, name: dto.name))
+            }
         }
-        let descriptor = FetchDescriptor(predicate: predicate)
-        guard let model = try modelContext.fetch(descriptor).first else {
-            throw DataError.notFound
-        }
-        return model.toDTO()
-    }
 
-    func saveUser(_ user: UserDTO) async throws {
-        let model = UserModel.from(user)
-        modelContext.insert(model)
+        try modelContext.save()
+    }
+}
+
+extension RestaurantStore {
+    /// Creates the store off the main actor.
+    @concurrent
+    static func make(modelContainer: ModelContainer) async -> RestaurantStore {
+        RestaurantStore(modelContainer: modelContainer)
+    }
+}
+
+extension RestaurantStore: FavoritesRepositoryProtocol {
+    func setFavorite(_ isFavorite: Bool, restaurantID: PersistentIdentifier) throws {
+        guard let restaurant = self[restaurantID, as: Restaurant.self] else {
+            throw RepositoryError.notFound
+        }
+
+        restaurant.isFavorite = isFavorite
         try modelContext.save()
     }
 }
 ```
+
+The `@Query` note for deployment targets earlier than 27 and the migration classification table are in `Layers/data.md`.
 
 ### DTO Structure
 
@@ -279,7 +303,8 @@ For complete patterns:
 - Putting business logic in repositories (filtering, sorting, validation)
 - Returning DTOs to Domain layer
 - Exposing network errors directly
-- Storing Domain entities in database (use DTOs)
+- Building a parallel entity or `@Model` ↔ DTO layer for data persisted with SwiftData
+- Writing to SwiftData outside the `ModelActor` repository, or wrapping `mainContext`
 - Tight coupling to specific data source
 
 ## Examples
@@ -296,11 +321,11 @@ User says: "Create a repository for restaurants"
 ### Adding SwiftData persistence
 User says: "Add local persistence for user favorites"
 
-1. Create `FavoriteModel` as SwiftData `@Model`
-2. Create `FavoriteLocalDataSource` with `FavoriteLocalDataSourceProtocol`
-3. Add DTO mapping between model and domain entity
-4. Integrate into existing repository with cache-first strategy
-5. Result: Offline-capable favorites with SwiftData backing
+1. Read `swiftdata-architecture`
+2. Create `Favorite` as a SwiftData `@Model`; it is the domain model
+3. Create a `@ModelActor actor` repository implementing the Domain protocol, created off the main actor
+4. Add the Use Case that calls it; views read with `@Query`
+5. Result: Offline-capable favorites with a single write point
 
 ## Related Skills
 

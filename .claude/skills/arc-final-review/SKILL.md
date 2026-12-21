@@ -44,7 +44,7 @@ Based on changed files, categorize into domains:
 |--------|--------------|-------------------|
 | **SwiftUI** | `*View.swift`, `*Screen.swift`, UI components | `/swiftui-expert-skill` |
 | **Concurrency** | `async/await`, `@MainActor`, actors, Tasks | `/swift-concurrency` |
-| **Data Layer** | `*Repository.swift`, `*DataSource.swift`, Core Data, SwiftData | `/axiom:axiom-ios-data` |
+| **Data Layer** | `*Repository.swift`, `*DataSource.swift`, `@Model` types, SwiftData | `swiftdata-architecture`, `/axiom:axiom-data` |
 | **Architecture** | ViewModels, Use Cases, composition root | `/arc-swift-architecture` |
 | **Testing** | `*Tests.swift`, test targets | `/arc-tdd-patterns` |
 | **Navigation** | Router, NavigationStack, deep links | `/axiom:axiom-swiftui-nav` |
@@ -70,11 +70,11 @@ For each detected domain, use the appropriate skill to analyze:
   - `Task.detached` capturing `self` incorrectly
 
 **Data Layer Changes:**
-- Use `/axiom:axiom-ios-data` to review for:
-  - Core Data/SwiftData migration safety
-  - Background context configuration
-  - `mergePolicy` settings
-  - Thread-confinement violations
+- Use `swiftdata-architecture` (the binding rule) and `/axiom:axiom-data` to review for:
+  - Single write point: every write goes through a Use Case and a `ModelActor` repository
+  - The repository is created off the main actor and does not wrap the main context
+  - Only `Sendable` values or `PersistentIdentifier` cross actors
+  - Migration is versioned and tested; nothing destructive without approval
 
 **Architecture Changes:**
 - Use `/arc-swift-architecture` to review for:
@@ -208,10 +208,12 @@ What's done well in this change:
 - [ ] `Task.sleep(for:)` instead of nanoseconds
 
 ### Data Layer Checklist
-- [ ] `mergePolicy` configured on contexts
-- [ ] No `NSManagedObject` passed across contexts
-- [ ] Background contexts for heavy operations
-- [ ] Migration tested from previous schema
+- [ ] Every SwiftData write goes through a Use Case and a `ModelActor` repository
+- [ ] The `ModelActor` is created off the main actor and does not wrap the main context
+- [ ] No `@Model` instance crosses actors; only `Sendable` values or `PersistentIdentifier`
+- [ ] Views read with `@Query` and do not insert, delete or save
+- [ ] Schema change has a `VersionedSchema` and a stage in the `SchemaMigrationPlan`
+- [ ] Migration tested from previous schema; nothing destructive without approval
 - [ ] Error handling (no `assertionFailure` in production paths)
 
 ### Architecture Checklist
@@ -242,8 +244,8 @@ User says: "Review my feature branch before I create a PR"
 User says: "/arc-final-review"
 
 1. Detect SwiftData model changes and migration code
-2. Invoke `/axiom:axiom-ios-data` for migration safety review
-3. Flag missing `mergePolicy` as Critical
+2. Read `swiftdata-architecture` and invoke `/axiom:axiom-data` for migration safety review
+3. Flag a schema change without a `VersionedSchema` and migration stage as Critical
 4. Flag missing migration test as Important
 5. Result: "Needs Work" - address 1 critical issue before merge
 
@@ -255,8 +257,7 @@ When issues are found, use these skills for detailed guidance:
 |-----------|-------|
 | SwiftUI patterns | `/swiftui-expert-skill` |
 | Concurrency bugs | `/swift-concurrency` |
-| Core Data issues | `/axiom:axiom-core-data` |
-| SwiftData issues | `/axiom:axiom-swiftdata` |
+| SwiftData issues | `swiftdata-architecture`, `/axiom:axiom-data` |
 | Performance | `/axiom:axiom-ios-performance` |
 | Testing gaps | `/arc-tdd-patterns` |
 | Architecture violations | `/arc-swift-architecture` |

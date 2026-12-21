@@ -30,9 +30,36 @@ metadata:
    └─ Clean up while tests keep passing
 ```
 
+### What Makes a Test Real
+
+`swift-testing-doctrine` is the binding rule. Read it before writing or auditing any test; on conflict it wins.
+
+A test verifies observable behavior of production code against an oracle independent of that code. **If a test would pass whenever the code compiles, delete it.**
+
+Gate: five questions before writing any test. All must be yes:
+
+1. Does it execute production code, not just build or read a value?
+2. Is the oracle independent of the code under test?
+3. Could it fail from a behavior change that still compiles?
+4. Does it assert observable behavior (a result or an effect), not structure?
+5. Does the mock seam exist in production by design (protocol and injection, `URLProtocol` for the network)?
+
+Blacklist, never write:
+
+- `allCases.count == N`
+- Decoding a DTO and checking its fields
+- `Foo(name: "Ana").name == "Ana"`
+- `errorDescription` is not empty
+- Mapper round-trips that repeat the mapper
+- `URLRequest` construction asserts that copy the same literal
+
+Data layer: run the real pipeline (fetch → decode → map → persist) with the transport mocked through `URLProtocol` and fixtures, and an in-memory `ModelContainer`. The oracle is the fixture content. Do not mock both data sources and assert that a method was called.
+
 ### Coverage Requirements
 
 CI fails below 80% in packages and apps. Packages target 100% and CI warns below it.
+
+Coverage is a floor, not a goal. A tautological test that lifts the number still fails the gate and is deleted.
 
 ### Swift Testing Basics
 
@@ -366,8 +393,9 @@ For complete testing guides and examples:
 - Testing multiple things in one test
 - Not following AAA pattern
 - Mocking everything (test real objects when possible)
+- Writing a test that passes whenever the code compiles (see the gate above)
 - Ignoring failing tests
-- Using real network/database in unit tests
+- Hitting a real backend from a test (mock the transport with `URLProtocol`; use an in-memory `ModelContainer`)
 - Skipping `CODE_SIGNING_ALLOWED=NO` in CI
 
 ## Troubleshooting (CLI Path and CI)
