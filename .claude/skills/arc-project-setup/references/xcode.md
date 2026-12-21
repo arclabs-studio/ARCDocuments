@@ -10,11 +10,11 @@ ARC Labs maintains standardized Xcode project configurations across all iOS apps
 
 ### Recommended Organization
 ```
-FavRes/
-├── FavRes.xcodeproj/
-├── FavRes/
+MyApp/
+├── MyApp.xcodeproj/
+├── MyApp/
 │   ├── App/
-│   │   ├── FavResApp.swift
+│   │   ├── MyAppApp.swift
 │   │   └── Info.plist
 │   ├── Presentation/
 │   │   ├── Features/
@@ -32,11 +32,11 @@ FavRes/
 │       ├── Assets.xcassets
 │       ├── Localizable.xcstrings
 │       └── Fonts/
-├── FavResTests/
+├── MyAppTests/
 │   ├── Presentation/
 │   ├── Domain/
 │   └── Data/
-├── FavResUITests/
+├── MyAppUITests/
 └── Packages/
     └── [Local Swift Packages]
 ```
@@ -149,7 +149,7 @@ Other Swift Flags:
 ```
 Automatically manage signing: YES
 Team: ARC Labs Studio
-Bundle Identifier: com.arclabs.favres
+Bundle Identifier: com.arclabs.myapp
 Signing Certificate: Apple Development / Distribution
 Provisioning Profile: Automatic
 ```
@@ -250,9 +250,9 @@ Preprocessing Macros:
 #### Build
 ```
 Targets:
-  ✓ FavRes (Run, Test, Profile, Analyze, Archive)
-  ✓ FavResTests (Test only)
-  ✓ FavResUITests (Test only)
+  ✓ MyApp (Run, Test, Profile, Analyze, Archive)
+  ✓ MyAppTests (Test only)
+  ✓ MyAppUITests (Test only)
 
 Build Options:
   ✓ Parallelize Build
@@ -262,7 +262,7 @@ Build Options:
 #### Run
 ```
 Build Configuration: Debug
-Executable: FavRes.app
+Executable: MyApp.app
 Launch: Automatically
 Debug Options:
   ✓ Debug executable
@@ -279,12 +279,12 @@ Options:
 ```
 Build Configuration: Debug
 Test Targets:
-  ✓ FavResTests
-  ✓ FavResUITests
+  ✓ MyAppTests
+  ✓ MyAppUITests
 Options:
   ✓ Code Coverage
   ✓ Gather Coverage for Targets:
-    - FavRes
+    - MyApp
   ✓ Randomize execution order
   ✓ Parallel testing (if supported)
 ```
@@ -317,7 +317,7 @@ Post-actions:
 
 Dedicated scheme for comprehensive testing:
 ```
-Name: FavRes-Testing
+Name: MyApp-Testing
 Build Configuration: Debug
 Test Plan: AllTests.xctestplan
 Code Coverage: Enabled
@@ -416,7 +416,7 @@ fi
 <dict>
     <!-- Bundle Information -->
     <key>CFBundleDisplayName</key>
-    <string>FavRes</string>
+    <string>MyApp</string>
     
     <key>CFBundleIdentifier</key>
     <string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
@@ -467,22 +467,22 @@ fi
 ```xml
 <!-- Camera Access -->
 <key>NSCameraUsageDescription</key>
-<string>FavRes needs camera access to scan QR codes and capture restaurant photos.</string>
+<string>MyApp needs camera access to scan QR codes and capture restaurant photos.</string>
 
 <!-- Photo Library -->
 <key>NSPhotoLibraryUsageDescription</key>
-<string>FavRes needs photo library access to save restaurant photos.</string>
+<string>MyApp needs photo library access to save restaurant photos.</string>
 
 <!-- Location Services -->
 <key>NSLocationWhenInUseUsageDescription</key>
-<string>FavRes needs your location to find nearby restaurants.</string>
+<string>MyApp needs your location to find nearby restaurants.</string>
 
 <key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-<string>FavRes uses your location to provide personalized restaurant recommendations.</string>
+<string>MyApp uses your location to provide personalized restaurant recommendations.</string>
 
 <!-- Contacts (if needed) -->
 <key>NSContactsUsageDescription</key>
-<string>FavRes needs contacts access to share restaurant recommendations with friends.</string>
+<string>MyApp needs contacts access to share restaurant recommendations with friends.</string>
 ```
 
 ### App Transport Security
@@ -699,7 +699,7 @@ Capabilities:
     ✓ Key-value storage
 
 Containers:
-  - iCloud.com.arclabs.favres
+  - iCloud.com.arclabs.myapp
 ```
 
 #### Push Notifications
@@ -723,7 +723,7 @@ Capabilities:
 ```
 Capabilities:
   ✓ App Groups
-    ✓ group.com.arclabs.favres
+    ✓ group.com.arclabs.myapp
 ```
 
 #### Sign in with Apple
@@ -754,7 +754,7 @@ Project → Package Dependencies:
 
 For rapid development:
 ```
-FavRes/
+MyApp/
 └── Packages/
     └── LocalFeature/
         ├── Package.swift
@@ -885,20 +885,25 @@ Logging:
 ```
 
 ### Command Line Archive
+
+> CLI path, for CI scripts only. Agents never archive from the shell: distribution goes
+> through Xcode Cloud (see the `arc-xcode-cloud` skill), and every other Xcode-driven
+> operation goes through the Xcode MCP (see the `arc-mcp-xcode` skill).
+
 ```bash
 #!/bin/bash
 # archive.sh
 
 # Archive
 xcodebuild archive \
-  -scheme FavRes \
+  -scheme MyApp \
   -configuration Release \
-  -archivePath ./build/FavRes.xcarchive
+  -archivePath ./build/MyApp.xcarchive
 
 # Export
 xcodebuild -exportArchive \
-  -archivePath ./build/FavRes.xcarchive \
-  -exportPath ./build/FavRes.ipa \
+  -archivePath ./build/MyApp.xcarchive \
+  -exportPath ./build/MyApp.ipa \
   -exportOptionsPlist ExportOptions.plist
 ```
 
@@ -1002,12 +1007,42 @@ Format Document: ⌘ + A, Ctrl + I
 
 ---
 
+## Xcode Cloud
+
+Xcode Cloud is the **recommended CI/CD solution** for ARC Labs iOS apps. It is Apple's native CI/CD service, tightly integrated with Xcode and App Store Connect.
+
+| Feature | Details |
+|---------|---------|
+| **Free Tier** | 25 compute hours/month |
+| **Configuration** | Via Xcode/App Store Connect UI — no YAML files |
+| **Customization** | `ci_scripts/` shell scripts next to the `.xcodeproj` or `.xcworkspace` |
+| **Advantages** | Native simulator, automatic signing, zero macOS overhead |
+
+### Quick Setup
+
+```bash
+# Copy ci_scripts/ templates from ARCDevTools
+mkdir -p ci_scripts
+cp Tools/ARCDevTools/templates/ci_scripts/*.sh ci_scripts/
+chmod +x ci_scripts/*.sh
+git add ci_scripts/ && git commit -m "feat(ci): add Xcode Cloud ci_scripts"
+```
+
+Then configure workflows in Xcode → Report Navigator (⌘9) → Cloud tab.
+
+**Full setup guide**: `Tools/ARCDevTools/docs/xcode-cloud-setup.md`
+
+**Skill**: Use `/arc-xcode-cloud` for complete Xcode Cloud setup guidance, troubleshooting, and hour budget strategy.
+
+---
+
 ## Resources
 
 - [Xcode Help](https://developer.apple.com/documentation/xcode)
 - [Build Settings Reference](https://developer.apple.com/documentation/xcode/build-settings-reference)
 - [App Distribution Guide](https://developer.apple.com/documentation/xcode/distributing-your-app-for-beta-testing-and-releases)
 - [Swift Package Manager](https://swift.org/package-manager/)
+- [Xcode Cloud Documentation](https://developer.apple.com/documentation/xcode/xcode-cloud)
 
 ---
 

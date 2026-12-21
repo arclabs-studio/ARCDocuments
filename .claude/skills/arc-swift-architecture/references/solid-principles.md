@@ -2,6 +2,8 @@
 
 **SOLID principles guide object-oriented design to create maintainable, scalable, and testable code.**
 
+> **ARC Labs Context**: This document covers SOLID as a reference framework. ARC Labs interprets SOLID through the lens of Swift's own design principles. For the foundational position on how these principles translate to Swift — including which are reinforced, which are transformed, and which dissolve — see [`swift-design-principles.md`](swift-design-principles.md).
+
 ---
 
 ## 🎯 The Five Principles
@@ -27,15 +29,17 @@
 final class UserManager {
     func fetchUser(id: UUID) async throws -> User {
         // Network logic
-        let url = URL(string: "https://api.example.com/users/\(id)")!
+        guard let url = URL(string: "https://api.example.com/users/\(id)") else {
+            throw URLError(.badURL)
+        }
         let (data, _) = try await URLSession.shared.data(from: url)
         return try JSONDecoder().decode(User.self, from: data)
     }
     
     func saveUser(_ user: User) throws {
         // Database logic
-        let context = PersistenceController.shared.container.viewContext
-        // ... CoreData save logic
+        let context = ModelContext(container)
+        // ... SwiftData save logic
     }
     
     func validateUser(_ user: User) -> Bool {
@@ -62,17 +66,22 @@ final class UserManager {
 // Network responsibility
 final class UserAPIClient {
     func fetchUser(id: UUID) async throws -> UserDTO {
-        let url = URL(string: "https://api.example.com/users/\(id)")!
+        guard let url = URL(string: "https://api.example.com/users/\(id)") else {
+            throw URLError(.badURL)
+        }
         let (data, _) = try await URLSession.shared.data(from: url)
         return try JSONDecoder().decode(UserDTO.self, from: data)
     }
 }
 
-// Persistence responsibility
-final class UserLocalDataSource {
-    func save(_ user: User) throws {
-        let context = PersistenceController.shared.container.viewContext
-        // ... CoreData save logic
+// Persistence responsibility: the single write point (SwiftData)
+@ModelActor
+actor UserStore {
+    func delete(userID: PersistentIdentifier) throws {
+        guard let user = self[userID, as: User.self] else { return }
+
+        modelContext.delete(user)
+        try modelContext.save()
     }
 }
 
@@ -497,7 +506,7 @@ typealias UserRepository = UserReader & UserWriter
 // Use cases depend only on what they need
 final class GetUserUseCase {
     private let reader: UserReader  // Only needs reading
-
+    
     init(reader: UserReader) {
         self.reader = reader
     }
@@ -505,98 +514,12 @@ final class GetUserUseCase {
 
 final class UpdateUserUseCase {
     private let writer: UserWriter  // Only needs writing
-
+    
     init(writer: UserWriter) {
         self.writer = writer
     }
 }
 ```
-
-### Real-World ISP: Restaurant Repository Split
-
-From FVRS-73 Clean Architecture audit - splitting a "god" `RestaurantDataManager` into focused protocols:
-
-```swift
-// Domain/Repositories/RestaurantReaderProtocol.swift
-/// Read-only restaurant operations
-protocol RestaurantReaderProtocol: Sendable {
-    func fetchAll() async throws -> [Restaurant]
-    func fetch(by id: UUID) async throws -> Restaurant?
-    func fetchVisited() async throws -> [Restaurant]
-    func fetchPending() async throws -> [Restaurant]
-    func fetchFavorites() async throws -> [Restaurant]
-}
-
-// Domain/Repositories/RestaurantWriterProtocol.swift
-/// Write restaurant operations
-protocol RestaurantWriterProtocol: Sendable {
-    func save(_ restaurant: Restaurant) async throws
-    func delete(id: UUID) async throws
-    func updateFavoriteStatus(id: UUID, isFavorite: Bool) async throws
-    func updateStatus(id: UUID, status: RestaurantStatus) async throws
-    func addVisit(to restaurantID: UUID, visit: Visit) async throws
-}
-
-// Combined protocol for use cases that need both
-typealias RestaurantRepositoryProtocol = RestaurantReaderProtocol & RestaurantWriterProtocol
-```
-
-**Use Cases with Minimal Dependencies**:
-
-```swift
-// ✅ Pure function - NO repository dependencies
-final class FilterRestaurantsUseCase: FilterRestaurantsUseCaseProtocol, Sendable {
-    func execute(
-        restaurants: [Restaurant],
-        cuisineTypes: Set<CuisineType>
-    ) -> [Restaurant] {
-        guard !cuisineTypes.isEmpty else { return restaurants }
-        return restaurants.filter { cuisineTypes.contains($0.cuisineType) }
-    }
-}
-
-// ✅ Needs both reader AND writer
-final class ToggleFavoriteUseCase: ToggleFavoriteUseCaseProtocol {
-    private let reader: RestaurantReaderProtocol
-    private let writer: RestaurantWriterProtocol
-
-    init(reader: RestaurantReaderProtocol, writer: RestaurantWriterProtocol) {
-        self.reader = reader
-        self.writer = writer
-    }
-
-    func execute(restaurantID: UUID) async throws {
-        guard let restaurant = try await reader.fetch(by: restaurantID) else {
-            throw DomainError.notFound
-        }
-        try await writer.updateFavoriteStatus(
-            id: restaurantID,
-            isFavorite: !restaurant.isFavorite
-        )
-    }
-}
-
-// ✅ Only needs reader
-final class GetRestaurantsUseCase: GetRestaurantsUseCaseProtocol {
-    private let reader: RestaurantReaderProtocol  // Only what's needed
-
-    init(repository: RestaurantReaderProtocol) {
-        self.reader = repository
-    }
-
-    func execute() async throws -> [Restaurant] {
-        try await reader.fetchAll()
-    }
-}
-```
-
-**Benefits Realized**:
-- `FilterRestaurantsUseCase`: Zero dependencies (pure function)
-- `SearchRestaurantsUseCase`: Zero dependencies (pure function)
-- `SortRestaurantsUseCase`: Zero dependencies (pure function)
-- `GetRestaurantsUseCase`: Only reader dependency
-- `ToggleFavoriteUseCase`: Reader + writer (minimal set)
-- `AddRestaurantUseCase`: Writer + geocoding service
 
 ---
 
@@ -616,7 +539,9 @@ final class UserProfileViewModel {
     private let apiClient = URLSession.shared  // Direct dependency!
     
     func loadUser() async {
-        let url = URL(string: "https://api.example.com/user")!
+        guard let url = URL(string: "https://api.example.com/user") else {
+            throw URLError(.badURL)
+        }
         let (data, _) = try! await apiClient.data(from: url)
         // Process data...
     }
@@ -645,7 +570,9 @@ final class UserRepositoryImpl: UserRepositoryProtocol {
     }
     
     func getUser() async throws -> User {
-        let url = URL(string: "https://api.example.com/user")!
+        guard let url = URL(string: "https://api.example.com/user") else {
+            throw URLError(.badURL)
+        }
         let (data, _) = try await apiClient.data(from: url)
         return try JSONDecoder().decode(User.self, from: data)
     }

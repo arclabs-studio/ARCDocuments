@@ -24,61 +24,16 @@
 
 ---
 
-## 📱 Current ARC Labs Studio Projects
-
-### FavRes - Restaurant Discovery
-**Purpose**: Discover and manage favorite restaurants
-
-**Key Features**:
-- Restaurant search and discovery
-- Personal favorites management
-- Map-based exploration
-- Place details and reviews
-
-### FavBook - Book Tracking
-**Purpose**: Track and manage book reading
-
-**Key Features**:
-- Book search and cataloging
-- Reading progress tracking
-- Personal library management
-- Reading recommendations
-
-### Pizzeria La Famiglia (iOS and Vapor) - Restaurant management
-**Purpose**: Full-Stack for bussiness management (delivery and booking)
-
-**Key Features**:
-- User Management: Registration, login, profile management with JWT authentication
-- Multi-Location Support: Two physical restaurant locations with delivery zones
-- Menu System: Categories, items, with availability and dietary flags
-- Shopping Cart: Persistent cart with item customization
-- Order Management: Complete order lifecycle with status tracking
-- Reservations: Table booking system with confirmation workflow
-- Admin APIs: Restaurant management endpoints
-- Payment Abstraction: Ready for integration with payment gateways (Stripe, Redsys, etc.)
-
-### TicketMind - Domestic spending tracker
-**Purpose**: Scan physical and digital receipts, extract line items automatically, and analyze your household spending—all
-
-**Key Features**:
-- Scan physical receipts with your camera
-- Import digital receipts (PDF, images) from email or Files
-- Extract items automatically using on-device OCR
-- Analyze spending by category, store, and time period
-- Keep private: all data stored locally with SwiftData
-
----
-
 ## 🏗️ App Structure
 
 ### Standard Directory Layout
 
 ```
-FavRes/
-├── FavRes.xcodeproj
-├── FavRes/
+MyApp/
+├── MyApp.xcodeproj
+├── MyApp/
 │   ├── App/
-│   │   ├── FavResApp.swift
+│   │   ├── MyAppApp.swift
 │   │   └── AppDelegate.swift (if needed)
 │   │
 │   ├── Presentation/
@@ -87,20 +42,16 @@ FavRes/
 │   │   │   │   ├── View/
 │   │   │   │   │   ├── HomeView.swift
 │   │   │   │   │   └── RestaurantCardView.swift
-│   │   │   │   ├── ViewModel/
-│   │   │   │   │   └── HomeViewModel.swift
-│   │   │   │   └── Router/
-│   │   │   │       └── HomeRouter.swift
+│   │   │   │   └── ViewModel/
+│   │   │   │       └── HomeViewModel.swift
 │   │   │   │
 │   │   │   ├── RestaurantDetail/
 │   │   │   │   ├── View/
-│   │   │   │   ├── ViewModel/
-│   │   │   │   └── Router/
+│   │   │   │   └── ViewModel/
 │   │   │   │
 │   │   │   └── Search/
 │   │   │       ├── View/
-│   │   │       ├── ViewModel/
-│   │   │       └── Router/
+│   │   │       └── ViewModel/
 │   │   │
 │   │   └── Shared/
 │   │       ├── Components/
@@ -119,7 +70,7 @@ FavRes/
 │   │   │   └── RestaurantRepositoryImpl.swift
 │   │   ├── DataSources/
 │   │   │   ├── Remote/
-│   │   │   └── Local/
+│   │   │   └── Local/                   # @ModelActor repository (SwiftData)
 │   │   └── Models/
 │   │       └── RestaurantDTO.swift
 │   │
@@ -128,12 +79,12 @@ FavRes/
 │       ├── Localizable.xcstrings
 │       └── Info.plist
 │
-├── FavResTests/
+├── MyAppTests/
 │   ├── Presentation/
 │   ├── Domain/
 │   └── Data/
 │
-└── FavResUITests/ (deferred)
+└── MyAppUITests/ (deferred)
 ```
 
 ### Feature Organization
@@ -142,9 +93,8 @@ Each feature follows MVVM+C structure:
 
 ```
 FeatureName/
-├── View/           # SwiftUI Views
-├── ViewModel/      # State management & coordination
-└── Router/         # Navigation (if complex)
+├── View/           # SwiftUI Views, one section per file
+└── ViewModel/      # Screen state and presentation logic
 ```
 
 ---
@@ -160,7 +110,6 @@ dependencies: [
     .package(url: "https://github.com/arclabs-studio/ARCDevTools", from: "1.0.0"),
     .package(url: "https://github.com/arclabs-studio/ARCLogger", from: "1.0.0")
     .package(url: "https://github.com/arclabs-studio/ARCMetrics", from: "1.0.0"),
-    .package(url: "https://github.com/arclabs-studio/ARCNavigation", from: "1.0.0"),
     .package(url: "https://github.com/arclabs-studio/ARCStorage", from: "1.0.0"),
     .package(url: "https://github.com/arclabs-studio/ARCUIComponents", from: "1.0.0")
 ]
@@ -184,11 +133,6 @@ dependencies: [
 - Apple MetricKit
 - TelemetryDeck
 
-**ARCNavigation**: Type-safe routing
-- MVVM+C navigation
-- Testable flows
-- Compile-time safety
-
 **ARCStorage**: Use when app needs:
 - SwiftData persistence
 - CloudKit sync
@@ -203,6 +147,7 @@ dependencies: [
 
 ```swift
 .package(url: "https://github.com/arclabs-studio/ARCIntelligence", from: "1.0.0"),
+.package(url: "https://github.com/arclabs-studio/ARCNavigation", from: "1.0.0"),
 .package(url: "https://github.com/arclabs-studio/ARCMaps", from: "1.0.0")
 ```
 
@@ -224,16 +169,20 @@ dependencies: [
 **ARCNetworking**: Use when app needs:
 - Network connectivity
 
+**ARCNavigation**: Use only when:
+- The app already uses it (existing apps do not migrate)
+- A new app has very complex navigation and adopting it was agreed at planning time
+
 ---
 
 ## 🎨 App Architecture
 
 ### Clean Architecture Layers
 
-**Presentation Layer** (Views, ViewModels, Routers)
+**Presentation Layer** (Views, ViewModels, navigation)
 - SwiftUI views for UI
 - ViewModels for state & coordination
-- Routers for navigation
+- Native SwiftUI navigation
 
 **Domain Layer** (Entities, Use Cases)
 - Business entities (Restaurant, User, etc.)
@@ -251,7 +200,7 @@ dependencies: [
 ```
 Views → ViewModels → Use Cases → Repositories
   ↓         ↓            ↓            ↓
-Router   Logger      Logger      Data Sources
+Navigation  Logger   Logger      Data Sources
 ```
 
 **Rule**: Dependencies flow **inward**. Outer layers depend on inner layers, never reverse.
@@ -260,58 +209,40 @@ Router   Logger      Logger      Data Sources
 
 ## 🚀 App Initialization
 
-### FavResApp.swift
+The example shows the standard for new apps: native navigation and a composition root. An existing app on ARCNavigation keeps its `Router` setup; see [`mvvm-c.md`](https://github.com/arclabs-studio/ARCKnowledge/blob/main/Architecture/mvvm-c.md).
+
+### MyAppApp.swift
 
 ```swift
 import ARCLogger
-import ARCNavigation
 import SwiftUI
 
 @main
-struct FavResApp: App {
-    
+struct MyAppApp: App {
+
     // MARK: Private Properties
-    
-    @State private var router = Router<AppRoute>()
-    
+
+    private let dependencies: AppDependencies
+
     // MARK: Initialization
-    
+
     init() {
-        setupLogging()
-        setupAppearance()
+        ARCLogger.configure(minimumLevel: .debug,
+                            destinations: [ConsoleDestination()])
+        dependencies = AppDependencies()
     }
-    
+
     // MARK: View
-    
+
     var body: some Scene {
         WindowGroup {
-            ContentView()
-                .withRouter(router) { $0.view() }
-                .onAppear {
-                    ARCLogger.shared.info("App launched")
-                }
+            HomeView(dependencies: dependencies)
         }
     }
 }
-
-// MARK: - Private Functions
-
-private extension FavResApp {    
-    func setupLogging() {
-        ARCLogger.configure(
-            minimumLevel: .debug,
-            destinations: [ConsoleDestination()]
-        )
-    }
-    
-    func setupAppearance() {
-        // Configure global UI appearance
-        UINavigationBar.appearance().largeTitleTextAttributes = [
-            .font: UIFont.systemFont(ofSize: 34, weight: .bold)
-        ]
-    }
-}
 ```
+
+`AppDependencies` creates repositories, services and Use Cases once. It holds no navigation state and builds no views.
 
 ---
 
@@ -425,16 +356,14 @@ final class RestaurantRepositoryImpl: RestaurantRepositoryProtocol {
     // MARK: Private Properties
     
     private let remoteDataSource: RestaurantRemoteDataSourceProtocol
-    private let localDataSource: RestaurantLocalDataSourceProtocol
+    private let cacheManager: CacheManagerProtocol
     
     // MARK: Initialization
     
-    init(
-        remoteDataSource: RestaurantRemoteDataSourceProtocol,
-        localDataSource: RestaurantLocalDataSourceProtocol
-    ) {
+    init(remoteDataSource: RestaurantRemoteDataSourceProtocol,
+         cacheManager: CacheManagerProtocol) {
         self.remoteDataSource = remoteDataSource
-        self.localDataSource = localDataSource
+        self.cacheManager = cacheManager
     }
 }
 
@@ -444,8 +373,8 @@ extension RestaurantRepositoryImpl: RestaurantRepositoryProtocol {
     func getRestaurants() async throws -> [Restaurant] {
         ARCLogger.shared.debug("Fetching restaurants")
         
-        // Try cache first
-        if let cached = try? await localDataSource.getRestaurants(),
+        // Try the in-memory cache first
+        if let cached = await cacheManager.get(key: "restaurants") as? [RestaurantDTO],
            !cached.isEmpty {
             ARCLogger.shared.debug("Returning \(cached.count) cached restaurants")
             return cached.map { $0.toDomain() }
@@ -456,7 +385,7 @@ extension RestaurantRepositoryImpl: RestaurantRepositoryProtocol {
         ARCLogger.shared.info("Fetched \(dtos.count) restaurants from API")
         
         // Cache for next time
-        try? await localDataSource.saveRestaurants(dtos)
+        await cacheManager.set(dtos, for: "restaurants")
         
         return dtos.map { $0.toDomain() }
     }
@@ -467,11 +396,14 @@ extension RestaurantRepositoryImpl: RestaurantRepositoryProtocol {
     }
     
     func toggleFavorite(_ restaurant: Restaurant) async throws {
-        try await localDataSource.toggleFavorite(restaurantId: restaurant.id)
+        try await remoteDataSource.toggleFavorite(restaurantId: restaurant.id)
+        await cacheManager.remove(key: "restaurants")
     }
 }
 
 ```
+
+This example keeps restaurants in memory only. In an app that persists them with SwiftData, the `@Model` is the domain model, the repository is a `@ModelActor actor` and the view reads with `@Query`. See [`Layers/data.md`](https://github.com/arclabs-studio/ARCKnowledge/blob/main/Layers/data.md#local-persistence-swiftdata) and the `swiftdata-architecture` skill.
 
 #### 5. ViewModel (Presentation)
 
@@ -479,46 +411,34 @@ extension RestaurantRepositoryImpl: RestaurantRepositoryProtocol {
 // Presentation/Features/Home/ViewModel/HomeViewModel.swift
 
 import ARCLogger
-import ARCNavigation
 import Foundation
 
 @MainActor
 @Observable
 final class HomeViewModel {
-    
-    // MARK: Private Properties
-    
+
+    // MARK: Internal Attributes
+
     private(set) var restaurants: [Restaurant] = []
     private(set) var isLoading = false
     private(set) var errorMessage: String?
-        
+
+    // MARK: Private Attributes
+
     private let getRestaurantsUseCase: GetRestaurantsUseCaseProtocol
-    private let router: Router<AppRoute>
-    
-    // MARK: Initialization
-    
-    init(
-        getRestaurantsUseCase: GetRestaurantsUseCaseProtocol,
-        router: Router<AppRoute>
-    ) {
+
+    // MARK: Initializer
+
+    init(getRestaurantsUseCase: GetRestaurantsUseCaseProtocol) {
         self.getRestaurantsUseCase = getRestaurantsUseCase
-        self.router = router
     }
-    
-    // MARK: - Public Functions
-    
+
+    // MARK: Internal Functions
+
     func onAppear() async {
         await loadRestaurants()
     }
-    
-    func onTappedRestaurant(_ restaurant: Restaurant) {
-        ARCLogger.shared.info("User tapped restaurant", metadata: [
-            "restaurantId": restaurant.id.uuidString,
-            "restaurantName": restaurant.name
-        ])
-        router.navigate(to: .restaurantDetail(restaurant))
-    }
-    
+
     func onPulledToRefresh() async {
         await loadRestaurants()
     }
@@ -530,17 +450,17 @@ private extension HomeViewModel {
     func loadRestaurants() async {
         isLoading = true
         errorMessage = nil
-        
+
         do {
             restaurants = try await getRestaurantsUseCase.execute()
             ARCLogger.shared.debug("Loaded \(restaurants.count) restaurants")
         } catch {
-            errorMessage = "Failed to load restaurants"
+            errorMessage = String(localized: "Failed to load restaurants")
             ARCLogger.shared.error("Failed to load restaurants", metadata: [
                 "error": error.localizedDescription
             ])
         }
-        
+
         isLoading = false
     }
 }
@@ -549,47 +469,58 @@ private extension HomeViewModel {
 #### 6. View (Presentation)
 
 ```swift
+// Presentation/Features/Home/AppRoute.swift
+
+enum AppRoute: Hashable {
+    case restaurantDetail(id: Restaurant.ID)
+}
+```
+
+```swift
 // Presentation/Features/Home/View/HomeView.swift
 
-import ARCNavigation
 import SwiftUI
 
 struct HomeView: View {
-    
+
     // MARK: Private Properties
-    
+
+    private let dependencies: AppDependencies
     @State private var viewModel: HomeViewModel
-    
+
     // MARK: Initialization
-    
-    init(viewModel: HomeViewModel) {
-        self.viewModel = viewModel
+
+    init(dependencies: AppDependencies) {
+        self.dependencies = dependencies
+        _viewModel = State(initialValue: HomeViewModel(getRestaurantsUseCase: dependencies.getRestaurantsUseCase))
     }
-    
+
     // MARK: View
-    
+
     var body: some View {
         NavigationStack {
             Group {
                 if viewModel.isLoading {
                     ProgressView("Loading restaurants...")
                 } else if let error = viewModel.errorMessage {
-                    ContentUnavailableView(
-                        "Unable to Load",
-                        systemImage: "exclamationmark.triangle",
-                        description: Text(error)
-                    )
+                    ContentUnavailableView("Unable to Load",
+                                           systemImage: "exclamationmark.triangle",
+                                           description: Text(error))
                 } else if viewModel.restaurants.isEmpty {
-                    ContentUnavailableView(
-                        "No Restaurants",
-                        systemImage: "fork.knife",
-                        description: Text("No restaurants found")
-                    )
+                    ContentUnavailableView("No Restaurants",
+                                           systemImage: "fork.knife",
+                                           description: Text("No restaurants found"))
                 } else {
-                    restaurantList
+                    RestaurantList(restaurants: viewModel.restaurants)
                 }
             }
             .navigationTitle("Restaurants")
+            .navigationDestination(for: AppRoute.self) { route in
+                switch route {
+                case let .restaurantDetail(id):
+                    RestaurantDetailView(restaurantID: id, dependencies: dependencies)
+                }
+            }
             .refreshable {
                 await viewModel.onPulledToRefresh()
             }
@@ -600,58 +531,33 @@ struct HomeView: View {
     }
 }
 
-// MARK: - Private Views
+// MARK: - Previews
 
-private extension HomeView {
-    var restaurantList: some View {
-        List(viewModel.restaurants) { restaurant in
-            RestaurantCardView(restaurant: restaurant)
-                .onTapGesture {
-                    viewModel.onTappedRestaurant(restaurant)
-                }
+#Preview {
+    HomeView(dependencies: .preview)
+}
+```
+
+```swift
+// Presentation/Features/Home/View/RestaurantList.swift
+
+import SwiftUI
+
+struct RestaurantList: View {
+    let restaurants: [Restaurant]
+
+    var body: some View {
+        List(restaurants) { restaurant in
+            NavigationLink(value: AppRoute.restaurantDetail(id: restaurant.id)) {
+                RestaurantCardView(restaurant: restaurant)
+            }
         }
         .listStyle(.plain)
     }
 }
-
-// MARK: - Previews
-
-#Preview("Loading") {
-    let mockUseCase = MockGetRestaurantsUseCase()
-    mockUseCase.executeDelay = 10
-    
-    let viewModel = HomeViewModel(
-        getRestaurantsUseCase: mockUseCase,
-        router: Router()
-    )
-    
-    return HomeView(viewModel: viewModel)
-}
-
-#Preview("Success") {
-    let mockUseCase = MockGetRestaurantsUseCase()
-    mockUseCase.executeResult = .success([.mock, .mock, .mock])
-    
-    let viewModel = HomeViewModel(
-        getRestaurantsUseCase: mockUseCase,
-        router: Router()
-    )
-    
-    return HomeView(viewModel: viewModel)
-}
-
-#Preview("Error") {
-    let mockUseCase = MockGetRestaurantsUseCase()
-    mockUseCase.executeResult = .failure(TestError.networkError)
-    
-    let viewModel = HomeViewModel(
-        getRestaurantsUseCase: mockUseCase,
-        router: Router()
-    )
-    
-    return HomeView(viewModel: viewModel)
-}
 ```
+
+`AppDependencies.preview` wires the Use Cases to the centralized sample data.
 
 ---
 
@@ -677,46 +583,26 @@ private extension HomeView {
 
 ```swift
 import Testing
-@testable import FavRes
+@testable import MyApp
 
 @MainActor
 @Suite("Home ViewModel Tests")
 struct HomeViewModelTests {
-    
+
     @Test("Load restaurants updates state")
     func loadRestaurants_updatesState() async {
-        // Arrange
+        // Given
         let mockUseCase = MockGetRestaurantsUseCase()
         mockUseCase.executeResult = .success([.mock, .mock])
-        let viewModel = HomeViewModel(
-            getRestaurantsUseCase: mockUseCase,
-            router: Router()
-        )
-        
-        // Act
-        await viewModel.onAppear()
-        
-        // Assert
-        #expect(viewModel.restaurants.count == 2)
-        #expect(viewModel.isLoading == false)
-        #expect(viewModel.errorMessage == nil)
-    }
-    
-    @Test("Tapping restaurant navigates")
-    func tappingRestaurant_navigates() {
-        // Arrange
-        let mockRouter = MockRouter<AppRoute>()
-        let viewModel = HomeViewModel(
-            getRestaurantsUseCase: MockGetRestaurantsUseCase(),
-            router: mockRouter as! Router<AppRoute>
-        )
-        let restaurant = Restaurant.mock
-        
-        // Act
-        viewModel.onTappedRestaurant(restaurant)
-        
-        // Assert
-        #expect(mockRouter.navigateCalled == true)
+        let sut = HomeViewModel(getRestaurantsUseCase: mockUseCase)
+
+        // When
+        await sut.onAppear()
+
+        // Then
+        #expect(sut.restaurants.count == 2)
+        #expect(sut.isLoading == false)
+        #expect(sut.errorMessage == nil)
     }
 }
 ```
@@ -738,8 +624,8 @@ Before releasing a feature:
 - [ ] Clean Architecture followed
 - [ ] MVVM+C pattern used
 - [ ] Dependencies properly injected
-- [ ] Business logic in Use Cases
-- [ ] No business logic in Views
+- [ ] Business rules in Use Cases
+- [ ] No business rules in Views or ViewModels
 
 ### UX & States
 - [ ] Loading states handled
@@ -758,7 +644,7 @@ See [`ui-guidelines.md`](https://github.com/arclabs-studio/ARCKnowledge/blob/mai
 
 ### Integration
 - [ ] ARCLogger used for logging
-- [ ] ARCNavigation used for routing
+- [ ] Navigation follows [`mvvm-c.md`](https://github.com/arclabs-studio/ARCKnowledge/blob/main/Architecture/mvvm-c.md)
 - [ ] ARCDevTools integrated
 - [ ] Builds and runs on device
 

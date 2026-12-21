@@ -93,6 +93,7 @@ ARCDevTools/
 ├── scripts/
 │   ├── lint.sh                 # Run SwiftLint
 │   ├── format.sh               # Run SwiftFormat
+│   ├── setup-skills.sh         # Setup Claude Code skills
 │   ├── setup-github-labels.sh  # Configure GitHub labels
 │   └── setup-branch-protection.sh # Configure branch protection
 ├── workflows-spm/               # GitHub Actions for Swift Packages
@@ -154,7 +155,7 @@ The setup script uses the following priority order:
 | `.swiftformat` | Standard Swift 6 formatting |
 | `Makefile` | Uses `swift build`, `swift test` |
 | `.git/hooks/pre-commit` | Formats and lints staged files |
-| `.git/hooks/pre-push` | Runs `swift test --parallel` |
+| `.git/hooks/pre-push` | Runs SwiftLint + SwiftFormat checks (no tests — CI gates tests) |
 | `.github/workflows/*.yml` | Copied from `workflows-spm/` (macOS + Linux) |
 
 **iOS App:**
@@ -165,7 +166,7 @@ The setup script uses the following priority order:
 | `.swiftformat` | Standard Swift 6 formatting |
 | `Makefile` | Uses `xcodebuild build`, `xcodebuild test` |
 | `.git/hooks/pre-commit` | Formats and lints staged files |
-| `.git/hooks/pre-push` | Runs `xcodebuild test` with simulator |
+| `.git/hooks/pre-push` | Runs SwiftLint + SwiftFormat checks (no tests — CI gates tests) |
 | `.github/workflows/*.yml` | Copied from `workflows-ios/` (macOS + iOS Simulator) |
 
 ### Makefile Differences
@@ -338,9 +339,14 @@ Runs automatically before each commit:
 
 Runs automatically before each push:
 
-1. Executes `swift test --parallel`
-2. **Blocks push if tests fail**
-3. Bypass with `--no-verify` (not recommended)
+1. Runs SwiftLint (strict) and SwiftFormat (`--lint`) across the repo
+2. **Blocks push if there are violations**
+3. Bypass with `SKIP_HOOKS=1 git push` (not recommended)
+
+> Tests are intentionally **not** run here — `xcodebuild test` / `swift test`
+> are slow and environment-fragile (SPM resolution failures would block
+> pushes). Test gating belongs in CI. For interactive local test runs, prefer
+> the Xcode MCP (see the `arc-mcp-xcode` skill).
 
 ---
 
@@ -522,7 +528,92 @@ cp ARCDevTools/workflows-ios/*.yml .github/workflows/
 
 ---
 
+## 🤖 Claude Code Skills
+
+ARCDevTools includes ARCKnowledge, which provides specialized Claude Code skills for ARC Labs development patterns. **Skills are installed automatically** when you run `arcdevtools-setup`.
+
+### How It Works
+
+Claude Code only discovers skills in `.claude/skills/` at the project root. The setup script automatically:
+1. **Copies** ARCDevTools-specific skills (like `arc-package-validator`)
+2. **Symlinks** ARCKnowledge skills to maintain single source of truth
+3. **Updates `.gitignore`** to exclude symlinked skills
+
+This happens automatically during `./ARCDevTools/arcdevtools-setup` — no additional steps required.
+
+### Available Skills
+
+| Skill | Purpose |
+|-------|---------|
+| `/arc-swift-architecture` | Clean Architecture, MVVM+C patterns |
+| `/arc-tdd-patterns` | Swift Testing framework, TDD workflow |
+| `/arc-quality-standards` | Code review, SwiftLint, accessibility |
+| `/arc-data-layer` | Repositories, API clients, caching |
+| `/arc-presentation-layer` | Views, ViewModels, navigation |
+| `/arc-workflow` | Git commits, branches, PRs |
+| `/arc-project-setup` | New packages/apps, CI/CD setup |
+| `/arc-package-validator` | Validate packages against ARC standards |
+
+### Verifying Skills
+
+After setup, you should see:
+
+```
+🤖 Installing Claude Code skills...
+   arc-package-validator (copied)
+   arc-data-layer (linked)
+   arc-presentation-layer (linked)
+   arc-project-setup (linked)
+   arc-quality-standards (linked)
+   arc-swift-architecture (linked)
+   arc-tdd-patterns (linked)
+   arc-workflow (linked)
+   .gitignore updated with symlinked skills
+```
+
+### Manual Re-installation
+
+If skills need to be reinstalled:
+
+```bash
+# Re-run full setup
+./ARCDevTools/arcdevtools-setup
+
+# Or use standalone script for skills only
+./ARCDevTools/scripts/setup-skills.sh
+```
+
+### Troubleshooting Skills
+
+```bash
+# Skills not showing up after setup
+ls -la .claude/skills/
+# Should show arc-* directories (some symlinks, some copied)
+
+# ARCKnowledge submodule not initialized
+git submodule update --init --recursive
+
+# Broken symlinks
+./ARCDevTools/scripts/setup-skills.sh  # Re-create symlinks
+```
+
+---
+
 ## 🛠️ Utility Scripts
+
+### setup-skills.sh
+
+Configures Claude Code skills by creating symlinks from project root to ARCKnowledge:
+
+```bash
+./ARCDevTools/scripts/setup-skills.sh
+```
+
+**Features:**
+- Auto-detects ARCKnowledge location (direct submodule or nested in ARCDevTools)
+- Creates relative symlinks for portability
+- Idempotent (safe to run multiple times)
+- Reports status of all skills
 
 ### setup-github-labels.sh
 

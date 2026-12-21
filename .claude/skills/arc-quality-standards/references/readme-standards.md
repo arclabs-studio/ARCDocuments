@@ -463,10 +463,6 @@ Before considering a README complete, verify:
 
 See [ARCDevTools README](https://github.com/arclabs-studio/ARCDevTools) for a complete example of a package README following these standards.
 
-### App README Example
-
-See the FavRes-iOS README (private repo) for a complete example of an app README following these standards.
-
 ---
 
 ## 🔄 Updating READMEs

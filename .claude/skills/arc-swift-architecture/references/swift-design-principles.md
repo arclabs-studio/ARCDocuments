@@ -214,6 +214,7 @@ At ARC Labs, the relevant ownership rule is about state in the Presentation laye
 
 ```swift
 // ✅ Clear ownership: ViewModel owns the state
+@MainActor
 @Observable
 final class RestaurantListViewModel {
     private(set) var restaurants: [Restaurant] = []
@@ -226,7 +227,6 @@ final class RestaurantListViewModel {
         self.searchUseCase = searchUseCase
     }
 
-    @MainActor
     func search(criteria: SearchCriteria) async {
         isLoading = true
         errorMessage = nil
@@ -274,7 +274,7 @@ Swift's ownership model (SE-0377, SE-0390) and `~Copyable` types (SE-0427) exten
 
 Swift's structured concurrency (SE-0304, SE-0306) guarantees that all async work spawned within a scope completes before the scope exits. This eliminates entire categories of bugs: dangling tasks that outlive their context, forgotten cancellation, and race conditions from uncoordinated `DispatchQueue` calls.
 
-Actors (SE-0306) provide isolation for non-UI mutable state. `Sendable` (SE-0302) and region-based isolation (SE-0414) make the Swift 6 compiler the enforcer of data race freedom. `@MainActor` isolates UI updates to the main thread, but it should be applied surgically — only on methods that update state bound to Views — not as a blanket class annotation.
+Actors (SE-0306) provide isolation for non-UI mutable state. `Sendable` (SE-0302) and region-based isolation (SE-0414) make the Swift 6 compiler the enforcer of data race freedom. `@MainActor` isolates UI updates to the main thread. Its placement follows the module: class-level on app ViewModels, `nonisolated` by default in packages with `@MainActor` only where justified (Critical Rule 14).
 
 ### Swift 6 Expression
 
@@ -445,6 +445,7 @@ class UserViewModel: BaseViewModel {
 }
 
 // ✅ Use @Observable, no base class needed
+@MainActor
 @Observable
 final class UserViewModel {
     func onAppear() { }
@@ -484,9 +485,9 @@ final class RestaurantViewModel {
 }
 
 // ✅ Business logic in Use Case; ViewModel coordinates UI state
+@MainActor
 @Observable
 final class RestaurantViewModel {
-    @MainActor
     func loadRestaurants() async {
         restaurants = (try? await getRestaurantsUseCase.execute()) ?? []
     }
@@ -564,7 +565,7 @@ func loadData() async {
 ### ARC Labs Internal Documents
 
 - `Architecture/clean-architecture.md` — Three-layer architecture implementation
-- `Architecture/mvvm-c.md` — MVVM+Coordinator pattern with ARCNavigation
+- `Architecture/mvvm-c.md` — MVVM+C: native navigation, ARCNavigation and the composition root
 - `Architecture/solid-principles.md` — SOLID principles with Swift examples
 - `Architecture/protocol-oriented.md` — Protocol-Oriented Programming patterns
 - `Layers/domain.md` — Domain layer: Entities, Use Cases, Repository Protocols
