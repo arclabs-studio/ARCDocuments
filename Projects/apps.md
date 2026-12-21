@@ -706,13 +706,15 @@ iOS apps integrate ARCDevTools the same way as Swift Packages, with automatic de
 ```bash
 git submodule add https://github.com/arclabs-studio/ARCDevTools
 ./ARCDevTools/arcdevtools-setup --with-workflows
+make tools
 ```
 
-ARCDevTools auto-detects iOS apps (by finding `.xcodeproj` or `.xcworkspace`) and configures:
-- iOS-specific SwiftLint paths (`YourApp/`, `YourAppTests/`)
+ARCDevTools detects an iOS app when there is no `Package.swift` and an `.xcodeproj` exists in the root or one directory below. For iOS apps it configures:
 - Makefile with `xcodebuild` commands
-- Pre-push hooks using `xcodebuild test`
-- GitHub Actions workflows from `workflows-ios/`
+- GitHub Actions workflows (`quality.yml` and `tests.yml` from `workflows-ios/`)
+- Xcode Cloud `ci_scripts/` next to the Xcode project
+
+The starter `.swiftlint.yml` includes `Sources`, `Tests` and `Examples`. Edit `included:` to match the app's directories (`MyApp/`, `MyAppTests/`). `make tools` installs the pinned SwiftLint and SwiftFormat. The pre-push hook runs lint and format checks only; CI runs the tests.
 
 > 📖 **Full Documentation**: See [`arcdevtools.md`](../Tools/arcdevtools.md) for complete setup instructions, configuration options, workflow details, and troubleshooting guides.
 

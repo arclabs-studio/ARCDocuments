@@ -720,37 +720,6 @@ let veryLongString = "..."
 
 ---
 
-## 🍎 Xcode Integration
-
-### Build Phase (Optional)
-
-Add SwiftLint as a build phase for real-time feedback:
-
-1. Target → Build Phases → + → New Run Script Phase
-2. Name: "SwiftLint"
-3. Script:
-
-```bash
-if which swiftlint >/dev/null; then
-    swiftlint lint --strict
-else
-    echo "warning: SwiftLint not installed"
-fi
-```
-
-4. Move before "Compile Sources"
-
-### PATH Configuration
-
-If Xcode can't find tools:
-
-```bash
-# Add to Build Phase script
-export PATH="$PATH:/opt/homebrew/bin"
-```
-
----
-
 ## 🔍 Troubleshooting
 
 ### SwiftLint/SwiftFormat Not Found
