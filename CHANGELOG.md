@@ -34,6 +34,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Stray code fence in `Quality/code-style.md`** — an extra closing fence after the multiline-declaration example made the "Naming Conventions" heading and the start of "Types" render as a code block. Removed in the guide and in its `arc-quality-standards` reference copy.
 - **Leftovers of the SwiftData and testing batch** — repository examples in `Layers/data.md`, `arc-data-layer`, `Projects/apps.md` and `Architecture/clean-architecture.md` no longer inject a `localDataSource`; they coordinate a remote data source and an in-memory cache, and persisted data goes through the `@ModelActor` repository. `Layers/data.md` defines `RestaurantSync` and rewrites "Mistake 2" and the offline-first strategy. `Architecture/solid-principles.md` no longer shows a Core Data view context behind a singleton. `Quality/testing.md` and `arc-tdd-patterns` drop the initial-state and display-name examples, use Given-When-Then and list data pipeline tests as integration tests.
 - **App coverage in `Quality/testing.md`** — the table that still showed 60% minimum for apps is replaced by the unified rule (80% minimum).
 - **Forbidden constructs in examples** — implicitly unwrapped optionals in the composition root, `MockRouter … @unchecked Sendable` and `as! Router<AppRoute>` are gone. `Router` is a `final class`, so ViewModel navigation tests use a real `Router` and assert on `currentRoutes`.
