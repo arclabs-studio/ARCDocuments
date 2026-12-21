@@ -72,48 +72,48 @@ struct UserProfileTests {
 
     @Test("Loading user updates state")
     func loadingUserUpdatesState() async throws {
-        // Arrange
+        // Given
         let mockUseCase = MockGetUserProfileUseCase()
         mockUseCase.executeResult = .success(.mock)
         let viewModel = UserProfileViewModel(getUserUseCase: mockUseCase)
 
-        // Act
+        // When
         await viewModel.loadUser()
 
-        // Assert
+        // Then
         #expect(viewModel.user != nil)
         #expect(viewModel.isLoading == false)
     }
 
     @Test("Loading user with error shows error message")
     func loadingUserWithErrorShowsErrorMessage() async throws {
-        // Arrange
+        // Given
         let mockUseCase = MockGetUserProfileUseCase()
         mockUseCase.executeResult = .failure(TestError.networkError)
         let viewModel = UserProfileViewModel(getUserUseCase: mockUseCase)
 
-        // Act
+        // When
         await viewModel.loadUser()
 
-        // Assert
+        // Then
         #expect(viewModel.user == nil)
         #expect(viewModel.errorMessage != nil)
     }
 }
 ```
 
-### Test Structure - AAA Pattern
+### Test Structure - Given-When-Then
 
 ```swift
 @Test func exampleTest() async throws {
-    // ARRANGE - Set up test data and dependencies
+    // Given - Set up test data and dependencies
     let mockDependency = MockDependency()
     let sut = SystemUnderTest(dependency: mockDependency)
 
-    // ACT - Execute the code being tested
+    // When - Execute the code being tested
     let result = try await sut.performAction()
 
-    // ASSERT - Verify the results
+    // Then - Verify the results
     #expect(result.isSuccess)
     #expect(mockDependency.methodWasCalled)
 }
@@ -198,16 +198,6 @@ Use `@MainActor` on the test suite only if the ViewModel methods under test requ
 ```swift
 @Suite("User Profile ViewModel Tests")
 struct UserProfileViewModelTests {
-
-    @Test("Initial state is correct")
-    func initialStateIsCorrect() {
-        let mockUseCase = MockGetUserProfileUseCase()
-        let viewModel = UserProfileViewModel(getUserUseCase: mockUseCase)
-
-        #expect(viewModel.user == nil)
-        #expect(viewModel.isLoading == false)
-        #expect(viewModel.errorMessage == nil)
-    }
 
     @Test("Load user with success updates user")
     @MainActor
@@ -391,7 +381,7 @@ For complete testing guides and examples:
 - Tests depending on execution order
 - Sharing state between tests
 - Testing multiple things in one test
-- Not following AAA pattern
+- Not following Given-When-Then
 - Mocking everything (test real objects when possible)
 - Writing a test that passes whenever the code compiles (see the gate above)
 - Ignoring failing tests
@@ -433,11 +423,10 @@ User says: "Create a GetFavoriteRestaurantsUseCase with TDD"
 User says: "Add tests for SearchViewModel"
 
 1. Create `SearchViewModelTests` suite
-2. Test initial state (idle, no results)
-3. Test `onChangedSearchText` delegates to UseCase
-4. Test loading state transitions
-5. Test error handling
-6. Result: Comprehensive ViewModel tests covering all state transitions
+2. Test `onChangedSearchText` delegates to UseCase
+3. Test loading state transitions
+4. Test error handling
+5. Result: Comprehensive ViewModel tests covering all state transitions
 
 ## Related Skills
 
