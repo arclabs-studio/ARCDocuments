@@ -289,7 +289,7 @@ import ARCNavigation
 import SwiftUI
 
 @main
-struct FavResApp: App {
+struct MyAppApp: App {
     @State private var router = Router<AppRoute>()
 
     var body: some Scene {
@@ -369,7 +369,7 @@ router.count
 ```swift
 import ARCNavigation
 import Testing
-@testable import FavRes
+@testable import MyApp
 
 @MainActor
 @Suite("Edit Profile ViewModel Tests")

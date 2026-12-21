@@ -24,61 +24,16 @@
 
 ---
 
-## 📱 Current ARC Labs Studio Projects
-
-### FavRes - Restaurant Discovery
-**Purpose**: Discover and manage favorite restaurants
-
-**Key Features**:
-- Restaurant search and discovery
-- Personal favorites management
-- Map-based exploration
-- Place details and reviews
-
-### FavBook - Book Tracking
-**Purpose**: Track and manage book reading
-
-**Key Features**:
-- Book search and cataloging
-- Reading progress tracking
-- Personal library management
-- Reading recommendations
-
-### Pizzeria La Famiglia (iOS and Vapor) - Restaurant management
-**Purpose**: Full-Stack for bussiness management (delivery and booking)
-
-**Key Features**:
-- User Management: Registration, login, profile management with JWT authentication
-- Multi-Location Support: Two physical restaurant locations with delivery zones
-- Menu System: Categories, items, with availability and dietary flags
-- Shopping Cart: Persistent cart with item customization
-- Order Management: Complete order lifecycle with status tracking
-- Reservations: Table booking system with confirmation workflow
-- Admin APIs: Restaurant management endpoints
-- Payment Abstraction: Ready for integration with payment gateways (Stripe, Redsys, etc.)
-
-### TicketMind - Domestic spending tracker
-**Purpose**: Scan physical and digital receipts, extract line items automatically, and analyze your household spending—all
-
-**Key Features**:
-- Scan physical receipts with your camera
-- Import digital receipts (PDF, images) from email or Files
-- Extract items automatically using on-device OCR
-- Analyze spending by category, store, and time period
-- Keep private: all data stored locally with SwiftData
-
----
-
 ## 🏗️ App Structure
 
 ### Standard Directory Layout
 
 ```
-FavRes/
-├── FavRes.xcodeproj
-├── FavRes/
+MyApp/
+├── MyApp.xcodeproj
+├── MyApp/
 │   ├── App/
-│   │   ├── FavResApp.swift
+│   │   ├── MyAppApp.swift
 │   │   └── AppDelegate.swift (if needed)
 │   │
 │   ├── Presentation/
@@ -124,12 +79,12 @@ FavRes/
 │       ├── Localizable.xcstrings
 │       └── Info.plist
 │
-├── FavResTests/
+├── MyAppTests/
 │   ├── Presentation/
 │   ├── Domain/
 │   └── Data/
 │
-└── FavResUITests/ (deferred)
+└── MyAppUITests/ (deferred)
 ```
 
 ### Feature Organization
@@ -254,16 +209,16 @@ Navigation  Logger   Logger      Data Sources
 
 ## 🚀 App Initialization
 
-The example shows the standard for new apps: native navigation and a composition root. FavRes itself, like every existing app on ARCNavigation, keeps its `Router` setup; see [`mvvm-c.md`](../Architecture/mvvm-c.md).
+The example shows the standard for new apps: native navigation and a composition root. An existing app on ARCNavigation keeps its `Router` setup; see [`mvvm-c.md`](../Architecture/mvvm-c.md).
 
-### FavResApp.swift
+### MyAppApp.swift
 
 ```swift
 import ARCLogger
 import SwiftUI
 
 @main
-struct FavResApp: App {
+struct MyAppApp: App {
 
     // MARK: Private Properties
 
@@ -628,7 +583,7 @@ struct RestaurantList: View {
 
 ```swift
 import Testing
-@testable import FavRes
+@testable import MyApp
 
 @MainActor
 @Suite("Home ViewModel Tests")

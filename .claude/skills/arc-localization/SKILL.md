@@ -26,7 +26,7 @@ New apps do not ship an in-app language picker. People choose the app language i
 
 ## Legacy: In-App Language Switching
 
-Everything below applies only to apps that already switch language at runtime, such as FavRes. They keep these patterns and do not migrate.
+Everything below applies only to apps that already switch language at runtime. They keep these patterns and do not migrate.
 
 ### Quick Decision Tree
 

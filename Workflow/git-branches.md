@@ -311,18 +311,14 @@ bugfix/ARC-245-fix-payment-failure-bug
 
 **Linear Issue Format**: `<PROJECT>-<NUMBER>`
 
-**Projects at ARC Labs Studio**:
-- `ARC`: Core packages and infrastructure
-- `FAVRES`: FavRes app
-- `PIZ`: Pizzeria La Famiglia app
-- `TIC`: TicketMind app
+`<PROJECT>` is the key of the Linear team that owns the issue. Each app has its own team key; `ARC` is the key for core packages and infrastructure.
 
 **Examples**:
 ```
 feature/ARC-123-storage-abstraction     # ARCStorage package
-feature/FAVRES-45-restaurant-search     # FavRes feature
-bugfix/PIZ-78-menu-sync-error           # Pizzeria La Famiglia bugfix
-hotfix/TIC-12-rendering-crash           # TicketMind hotfix
+feature/APP-45-restaurant-search        # App feature
+bugfix/APP-78-menu-sync-error           # App bugfix
+hotfix/APP-12-rendering-crash           # App hotfix
 ```
 
 ### Automatic Linking

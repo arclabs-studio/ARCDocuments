@@ -284,7 +284,7 @@ import ARCLogger
 import ARCNavigation
 
 // Testable imports last
-@testable import FavRes
+@testable import MyApp
 ```
 
 ### Type Organization

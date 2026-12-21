@@ -27,7 +27,7 @@ Keep files concise - summarize, don't duplicate documentation.
 3. Note any blockers from previous session
 
 ### Ending Work
-1. Update feature progress in `features/FVRS-XXX.md`
+1. Update feature progress in `features/ARC-XXX.md`
 2. Document any decisions made
 3. Note patterns or gotchas discovered
 4. Commit: `git add memory/ && git commit -m "docs(memory): update session progress"`

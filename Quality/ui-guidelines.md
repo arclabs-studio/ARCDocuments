@@ -190,7 +190,7 @@ Button("Submit") {
 ### 3. Accessibility Traits
 
 ```swift
-Text("Welcome to FavRes")
+Text("Welcome to MyApp")
     .font(.largeTitle)
     .accessibilityAddTraits(.isHeader)
 

@@ -9,7 +9,7 @@ SOURCE_DIR="$HOME/.claude/plans"
 [ -d "$PLANS_DIR" ] || exit 0
 [ -d "$SOURCE_DIR" ] || exit 0
 BRANCH="$(git -C "$REPO_ROOT" rev-parse --abbrev-ref HEAD 2>/dev/null || echo unknown)"
-# Strip type prefix: feature/FVRS-222-foo -> FVRS-222-foo
+# Strip type prefix: feature/ARC-222-foo -> ARC-222-foo
 BRANCH_SLUG="${BRANCH##*/}"
 DATE="$(date +%Y-%m-%d)"
 # Find plans modified in last 8 hours

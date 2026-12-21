@@ -9,12 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **No app names in the guides** — ARCKnowledge describes standards for any app on Apple platforms and no longer names the studio's apps. Examples use `MyApp` as the app name and `ARC-123` as the ticket id; the product catalogue in `Projects/apps.md`, the app list in `CLAUDE.md` and the per-app Linear keys in `Workflow/git-branches.md` are removed. The `Restaurant` example domain stays. `INTERNAL-USE.md` covers all current and future studio products without listing them. The copies under `.claude/skills/*/references/` are unchanged until they are resynced.
 - **SwiftData persistence** — `Layers/data.md` and `arc-data-layer` replace the local data source that stored a `ModelContext` and converted `@Model` to DTO. The `@Model` is the domain model, the repository is a `@ModelActor actor` created off the main actor, only `Sendable` values or `PersistentIdentifier` cross actors and views read with `@Query`. Adds the container rules, a migration classification table (lightweight, custom, destructive) and a note to check `@Query` refresh on deployment targets earlier than 27. `arc-final-review` checks SwiftData instead of Core Data. `swiftdata-architecture` is the binding rule.
 - **Testing doctrine** — `Quality/testing.md` and `arc-tdd-patterns` state the single principle (observable behavior against an independent oracle), the rule "if a test would pass whenever the code compiles, delete it", the five-question gate and the list of tests never to write. Repository tests run the real pipeline with `URLProtocol` transport and an in-memory `ModelContainer`. The `xcodebuild` section of `Quality/testing.md` is marked as CI only. `swift-testing-doctrine` is the binding rule.
 - **Xcode MCP is the default for agents** — `Tools/spm.md`, `Tools/xcode.md`, `Quality/testing.md`, `Workflow/git-branches.md`, `arc-tdd-patterns` and `arc-final-review` tell agents to build and test through the Xcode MCP. The CLI commands stay as the CI and Makefile path, used locally only when the user asks for the CLI by name. `Workflow/git-commits.md` no longer claims the pre-commit hook runs tests.
 - **Plan Mode trigger and persisted plans** — Plan Mode applies from 3 files, or for any change to schemas, auth, payments, concurrency or navigation. The approved plan is written to repo Markdown, an ADR in `docs/migrations/` or the Linear issue. `Workflow/plan-mode.md` and `arc-workflow` follow it; the "Medium (Consider Plan Mode)" tier is removed.
 - **Release flow by project type** — `release/*` branches are for apps only. ARC packages release with a PR `develop → main` and an annotated tag on `main`. Documented in `Workflow/git-branches.md` and `arc-workflow`.
-- **PR title format** — `[CATEGORY][TICKET-ID] Title` everywhere; `arc-pr-publisher` and the examples in `Workflow/git-branches.md` no longer show `Feature/FVRS-145: …`. Matches the `github_create_pr` tool of ARCLinearGitHub-MCP.
+- **PR title format** — `[CATEGORY][TICKET-ID] Title` everywhere; `arc-pr-publisher` and the examples in `Workflow/git-branches.md` no longer show `Feature/TICKET-ID: …`. Matches the `github_create_pr` tool of ARCLinearGitHub-MCP.
 - **Doctrine skills in the skills index** — `Skills/skills-index.md` routes to the ARCAgentStack doctrine skills first and states that they win on conflict.
 - **Navigation standard** — new apps use native SwiftUI navigation (`NavigationStack` + `NavigationLink(value:)` + `navigationDestination`); routes are `Hashable` values and navigation state lives in an `@Observable @MainActor` type per scene only when deep links or state restoration need it. ARCNavigation stays for existing apps, which do not migrate, and for new apps with very complex navigation when agreed at planning time. `Architecture/mvvm-c.md` is rewritten around both paths; `Layers/presentation.md`, `Projects/apps.md`, `CLAUDE.md`, `arc-swift-architecture`, `arc-presentation-layer`, `arc-audit` and `arc-final-review` follow it.
 - **Navigation after an async result** — in apps on native navigation the ViewModel returns the outcome of the work and the view navigates (`dismiss`, or appending to the path). The ViewModel never receives the navigation state type. Documented in `Architecture/mvvm-c.md`, following Apple's samples.
@@ -77,7 +78,7 @@ Everything below predates the 1.0.0 baseline. The version numbers are retained f
   - `Monetization/integration-guide.md` and `paywall-patterns.md` reached ARCPurchasing through `../../../ARCPurchasing/...` and `../../Packages/ARCPurchasing/...`, neither of which can resolve from inside this repo. Now absolute URLs.
   - The GitHub org slug is `arclabs-studio`. Both `ARCLabsStudio` and `arclabs` were in use and both 404 — fixed in links and in the `Package.swift` examples.
   - Rotted external URLs: `xcode/building-from-the-command-line` → `xcode/building-and-running-an-app` (retired by Apple); `xcodebuildsettings.com` → `developer.apple.com/documentation/xcode/build-settings-reference` (site no longer resolves); the git-tower branching chapter moved.
-  - `Quality/readme-standards.md` linked to FavRes-iOS as an app README example. The repo is private, so an unauthenticated checker can only ever see 404 — the pointer stays, the hyperlink is gone.
+  - `Quality/readme-standards.md` linked to a private app repository as an app README example, so an unauthenticated checker could only ever see 404. The hyperlink is gone.
 
 #### Added
 
@@ -129,7 +130,7 @@ Inspired by resources which ships Zero Warnings and Modern-API enforcement as to
 
 #### Context
 
-Discovered during FVRS-182 (Swift 6 concurrency audit of FavRes). ARCKnowledge's previous "No Blanket @MainActor" rule was based on a misreading of WWDC 2025-268: the "progressive" model Apple describes means *starting on the main actor and moving work off*, not *adding @MainActor incrementally per method*. WWDC 2025-306 (Landmarks sample) confirms the class-level pattern. The previous per-method guidance remains correct for **Swift packages**, where callers may be on any actor — the key distinction is app target vs. reusable package.
+Discovered during a Swift 6 concurrency audit of an app. ARCKnowledge's previous "No Blanket @MainActor" rule was based on a misreading of WWDC 2025-268: the "progressive" model Apple describes means *starting on the main actor and moving work off*, not *adding @MainActor incrementally per method*. WWDC 2025-306 (Landmarks sample) confirms the class-level pattern. The previous per-method guidance remains correct for **Swift packages**, where callers may be on any actor — the key distinction is app target vs. reusable package.
 
 ---
 
@@ -307,7 +308,7 @@ Discovered during FVRS-182 (Swift 6 concurrency audit of FavRes). ARCKnowledge's
 
 #### Added
 - **Swift 6 Concurrency Testing Patterns** - @MainActor isolation, mock extension isolation, tag centralization
-- **Clean Architecture Learnings** from FVRS-73 audit
+- **Clean Architecture Learnings** from an app audit
   - @Observable + lazy var incompatibility patterns (use IUOs + init)
   - Composition Root pattern for AppCoordinator DI
   - Interface Segregation: Reader/Writer protocol separation for repositories

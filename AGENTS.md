@@ -98,7 +98,7 @@ No skills invoked — lightweight by design for speed.
 |--|--|
 | **Model** | haiku |
 | **Read-only** | No |
-| **Triggers** | "Start working on FVRS-[N]", "scaffold ticket ARC-[N]", "set up tests for [issue ID]" |
+| **Triggers** | "Start working on ARC-[N]", "scaffold ticket [issue ID]", "set up tests for [issue ID]" |
 
 Skills invoked dynamically: `arc-tdd-patterns`, `arc-memory`
 
@@ -224,7 +224,7 @@ Add to `.gitignore`:
 .claude/agents/arc-*.md
 ```
 
-> **Note**: `arcdevtools-setup` update is required in each project repo (FavRes-iOS, etc.) — tracked separately.
+> **Note**: `arcdevtools-setup` update is required in each project repo — tracked separately.
 
 ---
 

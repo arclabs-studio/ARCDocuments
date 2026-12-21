@@ -60,7 +60,7 @@ If an open PR already exists for this branch, stop and report its number and URL
 
 ### Step 3: Extract Ticket ID
 
-Extract from branch name using pattern `[A-Z]+-[0-9]+` (e.g., `FVRS-145`, `ARCDT-23`).
+Extract from branch name using pattern `[A-Z]+-[0-9]+` (e.g., `ARC-145`, `ARCDT-23`).
 
 If found, read the ticket:
 ```
@@ -133,7 +133,7 @@ mcp__arc-workflow__github_create_pr(branch: "[current branch]",
                                     issue_id: "TICKET-ID")
 ```
 
-**PR title**: pass the plain description only (e.g. `Add restaurant favorites`). The tool builds the prefix itself from the branch type and the ticket id (`[FEATURE][FVRS-145] Add restaurant favorites`, or `[FEATURE] Add restaurant favorites` without a ticket); a hand-written prefix would be doubled.
+**PR title**: pass the plain description only (e.g. `Add restaurant favorites`). The tool builds the prefix itself from the branch type and the ticket id (`[FEATURE][ARC-145] Add restaurant favorites`, or `[FEATURE] Add restaurant favorites` without a ticket); a hand-written prefix would be doubled.
 
 - `branch` is required — the head branch from Step 2.
 - `issue_id` is optional — omit it when Step 3 found no ticket; the tool then

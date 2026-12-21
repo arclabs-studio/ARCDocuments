@@ -591,7 +591,7 @@ struct AppDependencies {
 }
 
 @main
-struct FavBookApp: App {
+struct MyAppApp: App {
     private let dependencies = AppDependencies()
 
     var body: some Scene {

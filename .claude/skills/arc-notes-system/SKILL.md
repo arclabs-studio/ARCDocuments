@@ -46,8 +46,8 @@ The Obsidian vault is the source of truth. Each project owns one folder under
 ```
 $HOME/Documents/ObsidianVault/
 └── 01 - Projects/
-    └── <ProjectName>/         # e.g. FavRes, PizzeriaLaFamiglia
-        ├── features/          # Active per-feature notes (FVRS-XXX, PIZ-XXX, etc.)
+    └── <ProjectName>/         # e.g. MyApp
+        ├── features/          # Active per-feature notes (ARC-XXX, etc.)
         ├── archive/           # Archived feature notes (post-merge)
         ├── decisions/         # Cross-cutting decision records (mirrors memory/DECISIONS.md scope)
         ├── plans/             # Auto-synced Claude Code plans (Stop hook target)
@@ -82,7 +82,7 @@ notes integration. Templates live in this skill's `templates/` directory.
    `chmod +x` it. No placeholders to replace. The hook:
    - Finds plans from `~/.claude/plans/` modified in the last 8 hours.
    - Copies to `notes/plans/YYYY-MM-DD-<branch-slug>-<plan-stem>.md`.
-   - Strips branch type prefix: `feature/FVRS-222-foo` → `FVRS-222-foo`.
+   - Strips branch type prefix: `feature/ARC-222-foo` → `ARC-222-foo`.
    - Skips silently when `notes/plans/` is absent.
 
 4. **Gitignore the symlink.** Add `notes` (no trailing slash — it's a symlink,
@@ -121,14 +121,14 @@ notes integration. Templates live in this skill's `templates/` directory.
 
 | Type | Path | Example |
 |------|------|---------|
-| Active feature | `notes/features/<TICKET>-<short-description>.md` | `notes/features/FVRS-138-expenses-graph.md` |
-| Archived feature | `notes/archive/<TICKET>-<short-description>-YYYYMMDD.md` | `notes/archive/FVRS-138-expenses-graph-20260515.md` |
+| Active feature | `notes/features/<TICKET>-<short-description>.md` | `notes/features/ARC-138-expenses-graph.md` |
+| Archived feature | `notes/archive/<TICKET>-<short-description>-YYYYMMDD.md` | `notes/archive/ARC-138-expenses-graph-20260515.md` |
 | Decision | `notes/decisions/YYYY-MM-DD-<decision-title>.md` | `notes/decisions/2026-05-15-tabrouter-isolation.md` |
-| Troubleshooting | `notes/troubleshooting/YYYY-MM-DD-<TICKET>-<short>.md` | `notes/troubleshooting/2026-05-14-FVRS-150-spm-checksum.md` |
-| Plan (auto) | `notes/plans/YYYY-MM-DD-<branch-slug>-<plan-stem>.md` | `notes/plans/2026-05-15-FVRS-222-onboarding-implementation.md` |
+| Troubleshooting | `notes/troubleshooting/YYYY-MM-DD-<TICKET>-<short>.md` | `notes/troubleshooting/2026-05-14-ARC-150-spm-checksum.md` |
+| Plan (auto) | `notes/plans/YYYY-MM-DD-<branch-slug>-<plan-stem>.md` | `notes/plans/2026-05-15-ARC-222-onboarding-implementation.md` |
 
-Tickets use the project's Linear team key (`FVRS`, `PIZ`, etc.). Branch slug
-strips the type prefix (`feature/FVRS-222-foo` → `FVRS-222-foo`).
+Tickets use the project's Linear team key (`ARC`, etc.). Branch slug
+strips the type prefix (`feature/ARC-222-foo` → `ARC-222-foo`).
 
 ## When to Write Where
 
@@ -150,7 +150,7 @@ only you (or the next debugging session) needs it, write it under `notes/`.
 
 | Project type | Convention | Notes |
 |--------------|-----------|-------|
-| **Apps** (FavRes-iOS, etc.) | Full convention | `features/`, `archive/`, `decisions/`, `plans/`, `troubleshooting/` |
+| **Apps** | Full convention | `features/`, `archive/`, `decisions/`, `plans/`, `troubleshooting/` |
 | **Packages** (ARCNavigation, ARCDesignSystem, etc.) | Reduced — `memory/` + `notes/decisions/` only | Packages don't have per-feature tickets the way apps do; no `features/` or `archive/`. Keep `plans/` and `troubleshooting/` if useful |
 | **Web** (ARCKnowledge-Web, etc.) | Full convention adapted | Same five folders; ticket prefix follows the project's tracker |
 
@@ -187,9 +187,9 @@ User says: "Set up the notes system for the new ChessTrainer app."
 User says: "We just spent two hours debugging the SwiftData migration —
 write it up."
 
-1. Resolve current ticket (e.g. `FVRS-205`) and today's date.
+1. Resolve current ticket (e.g. `ARC-205`) and today's date.
 2. Create
-   `notes/troubleshooting/2026-05-15-FVRS-205-swiftdata-version-mismatch.md`.
+   `notes/troubleshooting/2026-05-15-ARC-205-swiftdata-version-mismatch.md`.
 3. Capture symptoms, root cause, fix, and links to the relevant commit/PR.
 4. No commit — `notes/` is gitignored. Obsidian sync handles distribution.
 

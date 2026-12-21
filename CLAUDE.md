@@ -138,9 +138,6 @@ Community skills, MCPs, and Claude Code plugins are documented separately:
 - ARCDesignSystem, ARCDevTools, ARCFirebase, ARCIntelligence, ARCLogger
 - ARCMaps, ARCMetrics, ARCNavigation, ARCNetworking, ARCPurchasing, ARCStorage, ARCUIComponents
 
-**iOS Apps** (Private)
-- FavRes, FavBook, Pizzeria La Famiglia, TicketMind
-
 **Dependency Rule**: Packages never depend on apps. Apps depend on packages.
 
 ---
