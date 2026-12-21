@@ -390,7 +390,6 @@ let viewModel = UserViewModel(
 ```
 
 **SwiftFormat enforces this** with `--wraparguments after-first` and `--wrapparameters after-first`.
-```
 
 ---
 
