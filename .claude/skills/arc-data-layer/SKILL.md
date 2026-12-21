@@ -28,8 +28,8 @@ Data/
 │   │   ├── UserRemoteDataSource.swift
 │   │   └── APIClient.swift
 │   └── Local/
-│       ├── UserLocalDataSource.swift
-│       └── CacheManager.swift
+│       ├── RestaurantStore.swift        # @ModelActor repository (SwiftData)
+│       └── CacheManager.swift           # in-memory cache, nothing persisted
 └── Models/
     ├── UserDTO.swift
     └── RestaurantDTO.swift
@@ -43,16 +43,13 @@ final class UserRepositoryImpl {
     // MARK: Private Properties
 
     private let remoteDataSource: UserRemoteDataSourceProtocol
-    private let localDataSource: UserLocalDataSourceProtocol
     private let cacheManager: CacheManagerProtocol
 
     // MARK: Initialization
 
     init(remoteDataSource: UserRemoteDataSourceProtocol,
-         localDataSource: UserLocalDataSourceProtocol,
          cacheManager: CacheManagerProtocol) {
         self.remoteDataSource = remoteDataSource
-        self.localDataSource = localDataSource
         self.cacheManager = cacheManager
     }
 }
@@ -61,29 +58,24 @@ final class UserRepositoryImpl {
 
 extension UserRepositoryImpl: UserRepositoryProtocol {
     func getUser(by id: UUID) async throws -> User {
-        // 1. Check cache first
+        // 1. Check the in-memory cache first
         let cacheKey = "user:\(id.uuidString)"
         if let cached = await cacheManager.get(key: cacheKey) as? UserDTO {
             return cached.toDomain()
         }
 
-        // 2. Try local database
-        if let local = try? await localDataSource.getUser(by: id) {
-            await cacheManager.set(local, for: cacheKey)
-            return local.toDomain()
-        }
-
-        // 3. Fetch from remote
+        // 2. Fetch from remote
         let dto = try await remoteDataSource.fetchUser(by: id)
 
-        // 4. Cache results
-        try? await localDataSource.saveUser(dto)
+        // 3. Cache the result
         await cacheManager.set(dto, for: cacheKey)
 
         return dto.toDomain()
     }
 }
 ```
+
+This shape is for data that is not persisted. Data persisted with SwiftData goes through a `@ModelActor` repository and is read with `@Query` (see Local Persistence below).
 
 ### Remote Data Source
 
@@ -274,8 +266,8 @@ private func mapNetworkError(_ error: NetworkError) -> RepositoryError {
 **Cache-First (fastest)**
 ```swift
 if let cached = await cache.get(key) { return cached }
-if let local = try? await local.get() { return local }
 let remote = try await remote.fetch()
+await cache.set(remote)
 ```
 
 **Network-First (freshest)**
@@ -284,13 +276,13 @@ if let remote = try? await remote.fetch() {
     await cache.set(remote)
     return remote
 }
-return try await local.get()  // Fallback to cache
+return try await cache.get(key)  // Fallback to cache
 ```
 
-**Offline-First (reliable)**
+**Offline-First (reliable)** — the SwiftData store is the source of truth; the Use Case writes through the `@ModelActor` repository first and syncs to the remote as a separate step.
 ```swift
-try await local.save(data)  // Always save locally first
-Task.detached { try? await remote.save(data) }  // Sync in background
+try await favoritesRepository.setFavorite(isFavorite, restaurantID: restaurantID)
+try await remoteRepository.syncFavorite(isFavorite, restaurantID: restaurantID)
 ```
 
 ## References
@@ -313,7 +305,7 @@ For complete patterns:
 User says: "Create a repository for restaurants"
 
 1. Define `RestaurantRepositoryProtocol` in Domain layer
-2. Implement `RestaurantRepositoryImpl` in Data layer with remote + local data sources
+2. Implement `RestaurantRepositoryImpl` in Data layer with a remote data source and an in-memory cache
 3. Create `RestaurantDTO` with `toDomain()` mapper
 4. Add cache-first strategy for list endpoints
 5. Result: Complete repository with protocol, implementation, DTO, and error mapping

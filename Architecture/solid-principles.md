@@ -38,8 +38,8 @@ final class UserManager {
     
     func saveUser(_ user: User) throws {
         // Database logic
-        let context = PersistenceController.shared.container.viewContext
-        // ... CoreData save logic
+        let context = ModelContext(container)
+        // ... SwiftData save logic
     }
     
     func validateUser(_ user: User) -> Bool {
@@ -74,11 +74,14 @@ final class UserAPIClient {
     }
 }
 
-// Persistence responsibility
-final class UserLocalDataSource {
-    func save(_ user: User) throws {
-        let context = PersistenceController.shared.container.viewContext
-        // ... CoreData save logic
+// Persistence responsibility: the single write point (SwiftData)
+@ModelActor
+actor UserStore {
+    func delete(userID: PersistentIdentifier) throws {
+        guard let user = self[userID, as: User.self] else { return }
+
+        modelContext.delete(user)
+        try modelContext.save()
     }
 }
 

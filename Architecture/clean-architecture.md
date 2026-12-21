@@ -71,7 +71,7 @@ Sources/
     │   ├── Remote/
     │   │   └── UserRemoteDataSource.swift
     │   └── Local/
-    │       └── UserLocalDataSource.swift
+    │       └── UserStore.swift          # @ModelActor repository (SwiftData)
     └── Models/
         └── UserDTO.swift
 ```
@@ -275,8 +275,9 @@ protocol UserRepositoryProtocol: Sendable {
 
 **Components**:
 - **Repository Implementations**: Concrete implementations of Domain protocols
-- **Data Sources**: API clients, database managers, cache handlers
-- **DTOs**: Data Transfer Objects for API/Database mapping
+- **Data Sources**: API clients and in-memory caches
+- **Local Persistence**: SwiftData, written only through a `@ModelActor` repository (see [`Layers/data.md`](../Layers/data.md#local-persistence-swiftdata))
+- **DTOs**: Data Transfer Objects for API mapping
 
 **Responsibilities**:
 - ✅ Implement repository protocols from Domain
@@ -293,22 +294,20 @@ import Foundation
 
 /// Concrete implementation of UserRepositoryProtocol.
 ///
-/// Coordinates between remote and local data sources.
+/// Coordinates between the remote data source and an in-memory cache.
 final class UserRepositoryImpl {
     
     // MARK: Private Properties
     
     private let remoteDataSource: UserRemoteDataSourceProtocol
-    private let localDataSource: UserLocalDataSourceProtocol
+    private let cacheManager: CacheManagerProtocol
     
     // MARK: Initialization
     
-    init(
-        remoteDataSource: UserRemoteDataSourceProtocol,
-        localDataSource: UserLocalDataSourceProtocol
-    ) {
+    init(remoteDataSource: UserRemoteDataSourceProtocol,
+         cacheManager: CacheManagerProtocol) {
         self.remoteDataSource = remoteDataSource
-        self.localDataSource = localDataSource
+        self.cacheManager = cacheManager
     }
 }
 
@@ -316,19 +315,19 @@ final class UserRepositoryImpl {
 
 extension UserRepositoryImpl: UserRepositoryProtocol {
     func getUser(by id: UUID) async throws -> User {
-        // Try local cache first
-        if let cachedUser = try? await localDataSource.getUser(by: id) {
+        // Try the in-memory cache first
+        let cacheKey = "user:\(id.uuidString)"
+        if let cachedUser = await cacheManager.get(key: cacheKey) as? UserDTO {
             return cachedUser.toDomain()
         }
         
         // Fetch from remote
         let userDTO = try await remoteDataSource.fetchUser(by: id)
-        let user = userDTO.toDomain()
         
-        // Cache locally
-        try? await localDataSource.saveUser(userDTO)
+        // Cache for next time
+        await cacheManager.set(userDTO, for: cacheKey)
         
-        return user
+        return userDTO.toDomain()
     }
     
     func updateUser(_ user: User) async throws {
@@ -337,16 +336,16 @@ extension UserRepositoryImpl: UserRepositoryProtocol {
         // Update remote
         try await remoteDataSource.updateUser(userDTO)
         
-        // Update local cache
-        try? await localDataSource.saveUser(userDTO)
+        // Update cache
+        await cacheManager.set(userDTO, for: "user:\(user.id.uuidString)")
     }
     
     func deleteUser(by id: UUID) async throws {
         // Delete from remote
         try await remoteDataSource.deleteUser(by: id)
         
-        // Delete from local cache
-        try? await localDataSource.deleteUser(by: id)
+        // Remove from cache
+        await cacheManager.remove(key: "user:\(id.uuidString)")
     }
     
     func listUsers() async throws -> [User] {
@@ -526,8 +525,9 @@ func execute(userId: UUID) async throws -> User {
 ```swift
 // UserRepositoryImpl.swift
 func getUser(by id: UUID) async throws -> User {
-    // Check cache
-    if let cached = try? await localDataSource.getUser(by: id) {
+    // Check the in-memory cache
+    let cacheKey = "user:\(id.uuidString)"
+    if let cached = await cacheManager.get(key: cacheKey) as? UserDTO {
         return cached.toDomain()
     }
     
@@ -535,7 +535,7 @@ func getUser(by id: UUID) async throws -> User {
     let dto = try await remoteDataSource.fetchUser(by: id)
     
     // Cache for future use
-    try? await localDataSource.saveUser(dto)
+    await cacheManager.set(dto, for: cacheKey)
     
     // Map to Domain entity
     return dto.toDomain()
@@ -564,17 +564,17 @@ Clean Architecture makes testing straightforward:
 ```swift
 @Test
 func getUserProfile_withValidId_returnsUser() async throws {
-    // Arrange
+    // Given
     let mockRepository = MockUserRepository()
     let expectedUser = User.mock
     mockRepository.getUserResult = .success(expectedUser)
     
     let useCase = GetUserProfileUseCase(userRepository: mockRepository)
     
-    // Act
+    // When
     let user = try await useCase.execute(userId: expectedUser.id)
     
-    // Assert
+    // Then
     #expect(user == expectedUser)
     #expect(mockRepository.getUserCalled == true)
 }
@@ -584,17 +584,17 @@ func getUserProfile_withValidId_returnsUser() async throws {
 ```swift
 @Test
 func loadUserProfile_withValidId_updatesUser() async throws {
-    // Arrange
+    // Given
     let mockUseCase = MockGetUserProfileUseCase()
     let expectedUser = User.mock
     mockUseCase.executeResult = .success(expectedUser)
     
     let viewModel = UserProfileViewModel(getUserProfileUseCase: mockUseCase)
     
-    // Act
+    // When
     await viewModel.loadUserProfile(userId: expectedUser.id)
     
-    // Assert
+    // Then
     #expect(viewModel.user == expectedUser)
     #expect(viewModel.isLoading == false)
     #expect(viewModel.errorMessage == nil)
@@ -602,29 +602,8 @@ func loadUserProfile_withValidId_updatesUser() async throws {
 ```
 
 ### Testing Repository (Data Layer)
-```swift
-@Test
-func getUser_withCachedData_returnsCachedUser() async throws {
-    // Arrange
-    let mockRemote = MockUserRemoteDataSource()
-    let mockLocal = MockUserLocalDataSource()
-    let cachedUser = UserDTO.mock
-    mockLocal.getUserResult = .success(cachedUser)
-    
-    let repository = UserRepositoryImpl(
-        remoteDataSource: mockRemote,
-        localDataSource: mockLocal
-    )
-    
-    // Act
-    let user = try await repository.getUser(by: cachedUser.id)
-    
-    // Assert
-    #expect(mockLocal.getUserCalled == true)
-    #expect(mockRemote.fetchUserCalled == false) // Should NOT call remote
-    #expect(user.id.uuidString == cachedUser.id)
-}
-```
+
+Run the real pipeline (fetch → decode → map → persist) with the transport mocked through `URLProtocol` and fixtures, and an in-memory `ModelContainer`. The oracle is the fixture content. Do not mock both data sources and assert that a method was called. Full example: [`Quality/testing.md`](../Quality/testing.md#3-testing-repositories-data-layer).
 
 ---
 

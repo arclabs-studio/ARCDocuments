@@ -115,7 +115,7 @@ FavRes/
 │   │   │   └── RestaurantRepositoryImpl.swift
 │   │   ├── DataSources/
 │   │   │   ├── Remote/
-│   │   │   └── Local/
+│   │   │   └── Local/                   # @ModelActor repository (SwiftData)
 │   │   └── Models/
 │   │       └── RestaurantDTO.swift
 │   │
@@ -401,16 +401,14 @@ final class RestaurantRepositoryImpl: RestaurantRepositoryProtocol {
     // MARK: Private Properties
     
     private let remoteDataSource: RestaurantRemoteDataSourceProtocol
-    private let localDataSource: RestaurantLocalDataSourceProtocol
+    private let cacheManager: CacheManagerProtocol
     
     // MARK: Initialization
     
-    init(
-        remoteDataSource: RestaurantRemoteDataSourceProtocol,
-        localDataSource: RestaurantLocalDataSourceProtocol
-    ) {
+    init(remoteDataSource: RestaurantRemoteDataSourceProtocol,
+         cacheManager: CacheManagerProtocol) {
         self.remoteDataSource = remoteDataSource
-        self.localDataSource = localDataSource
+        self.cacheManager = cacheManager
     }
 }
 
@@ -420,8 +418,8 @@ extension RestaurantRepositoryImpl: RestaurantRepositoryProtocol {
     func getRestaurants() async throws -> [Restaurant] {
         ARCLogger.shared.debug("Fetching restaurants")
         
-        // Try cache first
-        if let cached = try? await localDataSource.getRestaurants(),
+        // Try the in-memory cache first
+        if let cached = await cacheManager.get(key: "restaurants") as? [RestaurantDTO],
            !cached.isEmpty {
             ARCLogger.shared.debug("Returning \(cached.count) cached restaurants")
             return cached.map { $0.toDomain() }
@@ -432,7 +430,7 @@ extension RestaurantRepositoryImpl: RestaurantRepositoryProtocol {
         ARCLogger.shared.info("Fetched \(dtos.count) restaurants from API")
         
         // Cache for next time
-        try? await localDataSource.saveRestaurants(dtos)
+        await cacheManager.set(dtos, for: "restaurants")
         
         return dtos.map { $0.toDomain() }
     }
@@ -443,11 +441,14 @@ extension RestaurantRepositoryImpl: RestaurantRepositoryProtocol {
     }
     
     func toggleFavorite(_ restaurant: Restaurant) async throws {
-        try await localDataSource.toggleFavorite(restaurantId: restaurant.id)
+        try await remoteDataSource.toggleFavorite(restaurantId: restaurant.id)
+        await cacheManager.remove(key: "restaurants")
     }
 }
 
 ```
+
+This example keeps restaurants in memory only. In an app that persists them with SwiftData, the `@Model` is the domain model, the repository is a `@ModelActor actor` and the view reads with `@Query`. See [`Layers/data.md`](../Layers/data.md#local-persistence-swiftdata) and the `swiftdata-architecture` skill.
 
 #### 5. ViewModel (Presentation)
 
