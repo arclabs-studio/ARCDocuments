@@ -95,6 +95,12 @@ no_force_try:
   regex: 'try!'
   severity: error
 
+# Custom rules (warnings; lint runs in strict mode, so they block too)
+no_print:
+  regex: '\bprint\('
+  message: "Use ARCLogger instead of print()"
+  severity: warning
+
 # Metrics
 line_length: 120 (warning) / 150 (error)
 file_length: 500 (warning) / 1000 (error)

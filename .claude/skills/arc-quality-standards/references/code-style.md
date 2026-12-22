@@ -44,7 +44,7 @@ The full rule list is in the SwiftLint Configuration section of the [ARCDevTools
 | Identifier name | min 2 | max 60 |
 | Type name | min 3 | max 50 |
 
-Force unwrap, force cast (`as!`) and force try (`try!`) are lint violations. `todo` and `sorted_imports` are disabled, and SwiftFormat owns attribute placement and import order.
+Force unwrap, force cast (`as!`) and force try (`try!`) are lint violations. So is a `print(` call: use ARCLogger. `todo` and `sorted_imports` are disabled, and SwiftFormat owns attribute placement and import order.
 
 **Usage**:
 ```bash
