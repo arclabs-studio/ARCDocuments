@@ -390,7 +390,19 @@ no_force_try:
   regex: 'try!'
   message: "Avoid force try. Use proper error handling"
   severity: error
+
+# No print()
+no_print:
+  regex: '\bprint\('
+  excluded_match_kinds:
+    - comment
+    - doccomment
+    - string
+  message: "Use ARCLogger instead of print()"
+  severity: warning
 ```
+
+The hooks and the quality workflows run SwiftLint in strict mode, so a `warning` rule also blocks the commit, the push and CI.
 
 ### Opt-in Rules Enabled
 
