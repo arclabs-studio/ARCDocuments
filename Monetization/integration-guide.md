@@ -2,6 +2,8 @@
 
 **This guide covers the architectural integration of ARCPurchasing into a Clean Architecture ARC Labs app. For API usage, see the [ARCPurchasing README](https://github.com/arclabs-studio/ARCPurchasing/blob/main/README.md) and [DocC GettingStarted guide](https://github.com/arclabs-studio/ARCPurchasing/blob/main/Documentation.docc/GettingStarted.md).**
 
+Each app chooses its purchase provider: StoreKit 2 (in the core `ARCPurchasing` product) or RevenueCat (in the `ARCPurchasingRevenueCat` product). This guide covers both.
+
 ---
 
 ## 🏗️ Pre-Code Setup
@@ -20,7 +22,9 @@ Before writing any Swift, set up the external services.
 
 > Products must be in "Ready to Submit" state before they appear in sandbox. "Waiting for Review" is sufficient.
 
-### Step 2: RevenueCat Dashboard
+### Step 2: RevenueCat Dashboard (RevenueCat provider only)
+
+With the StoreKit 2 provider, skip this step: offerings come from `StoreKit2ProviderFactory.make(productIDs:offerings:)`.
 
 1. Create a new Project for your app
 2. Add iOS app → paste your App Store Connect API key or Bundle ID
@@ -33,7 +37,7 @@ Before writing any Swift, set up the external services.
 
 ### Step 3: Entitlement Naming
 
-Choose your entitlement identifier carefully — it lives in your code and in RevenueCat and must match exactly.
+Choose your entitlement identifier carefully — it lives in your code and, with the RevenueCat provider, in RevenueCat, and must match exactly.
 
 **Recommendation**: Use a single `"premium"` entitlement rather than per-feature entitlements. This simplifies entitlement checking and makes pricing changes (adding/removing features to tiers) easier.
 
@@ -119,26 +123,26 @@ public protocol PurchaseRepository: Sendable {
 // Data/Repositories/ARCPurchaseRepository.swift
 import ARCPurchasing
 
+// ARCPurchaseManager is @MainActor: reach `shared` with `await` inside each method,
+// never from a stored property of this nonisolated type.
 public final class ARCPurchaseRepository: PurchaseRepository {
-    private let manager = ARCPurchaseManager.shared
-
     public var isPremium: Bool {
-        get async { await manager.hasEntitlement("premium") }
+        get async { await ARCPurchaseManager.shared.hasEntitlement("premium") }
     }
 
     public func hasEntitlement(_ id: String) async -> Bool {
-        await manager.hasEntitlement(id)
+        await ARCPurchaseManager.shared.hasEntitlement(id)
     }
 
     public func purchase(_ productID: String) async throws {
-        let products = try await manager.fetchProducts(for: [productID])
+        let products = try await ARCPurchaseManager.shared.fetchProducts(for: [productID])
         guard let product = products.first else { throw PurchaseRepositoryError.productNotFound }
-        let result = try await manager.purchase(product)
+        let result = try await ARCPurchaseManager.shared.purchase(product)
         guard result.isSuccess else { throw PurchaseRepositoryError.purchaseFailed }
     }
 
     public func restorePurchases() async throws {
-        try await manager.restorePurchases()
+        try await ARCPurchaseManager.shared.restorePurchases()
     }
 }
 
@@ -186,13 +190,21 @@ final class AppPurchaseAnalytics: PurchaseAnalytics {
 }
 ```
 
-Pass it during configuration:
+Pass it during configuration, together with the provider the app chose:
 
 ```swift
-await ARCPurchaseManager.shared.configure(
-    with: PurchaseConfiguration(apiKey: "your_rc_key"),
-    analytics: AppPurchaseAnalytics()
-)
+let configuration = PurchaseConfiguration(entitlementIdentifiers: ["premium"])
+
+// StoreKit 2 provider (core ARCPurchasing product)
+let provider = StoreKit2ProviderFactory.make(productIDs: ["com.yourapp.premium.monthly",
+                                                          "com.yourapp.premium.annual"])
+
+// RevenueCat provider (import ARCPurchasingRevenueCat); read the key from configuration, never hardcode it
+// let provider = RevenueCatProviderFactory.make(apiKey: revenueCatAPIKey)
+
+try await ARCPurchaseManager.shared.configure(with: configuration,
+                                              provider: provider,
+                                              analytics: AppPurchaseAnalytics())
 ```
 
 ---
@@ -201,18 +213,20 @@ await ARCPurchaseManager.shared.configure(
 
 The Presentation layer can import `ARCPurchasingUI` directly (it's a UI component, like importing SwiftUI). It should **not** import the core `ARCPurchasing` module directly — all purchase actions go through Use Cases.
 
+`ARCPaywallView` is the exception: it is a package component that runs purchase and restore through `ARCPurchaseManager.shared` and reports the outcome through `onPurchaseCompleted`.
+
 ```swift
 // Presentation/Features/Subscription/View/PaywallView.swift
 import ARCPurchasingUI
 import SwiftUI
 
 struct PaywallView: View {
+    let configuration: PaywallConfiguration   // injected; offeringIdentifier nil = first offering returned by fetchOfferings()
+
     var body: some View {
-        ARCPaywallView(
-            offeringIdentifier: nil,   // nil = RevenueCat default offering
-            onDismiss: { /* dismiss */ },
-            onPurchaseCompleted: { /* update UI state */ }
-        )
+        ARCPaywallView(configuration: configuration,
+                       onDismiss: { /* dismiss */ },
+                       onPurchaseCompleted: { result in /* update UI state from PurchaseResult */ })
     }
 }
 ```
@@ -221,9 +235,8 @@ struct PaywallView: View {
 
 | Pattern | API | Use When |
 |---------|-----|---------|
-| Full-screen sheet | `.presentARCPaywall(isPresented:)` | User taps "Upgrade" button |
-| Auto-gate (entitlement check) | `.presentARCPaywallIfNeeded(entitlement:)` | Feature view that requires premium |
-| Embedded footer | `.arcPaywallFooter()` | Always-visible upsell in a content list |
+| Full-screen sheet | `.presentARCPaywall(isPresented:configuration:theme:onPurchaseCompleted:)` | User taps "Upgrade" button |
+| Auto-gate (entitlement check) | `.presentARCPaywallIfNeeded(entitlement:configuration:theme:onPurchaseCompleted:)` | Feature view that requires premium |
 
 See [`paywall-patterns.md`](./paywall-patterns.md) for design guidance on which to use when.
 
@@ -231,12 +244,10 @@ See [`paywall-patterns.md`](./paywall-patterns.md) for design guidance on which 
 
 ## 🧪 Testing
 
-Use `MockPurchaseProvider` (included in ARCPurchasing) to test domain and presentation layers without hitting RevenueCat:
+ARCPurchasing ships no test mocks. The app writes its own mock of its `PurchaseRepository` protocol and tests the domain and presentation layers without hitting the store:
 
 ```swift
 // In your test target
-import ARCPurchasingTests  // or access MockPurchaseProvider from ARCPurchasing
-
 let mockRepository = MockPurchaseRepository()
 mockRepository.isPremiumResult = true
 
@@ -253,28 +264,29 @@ For StoreKit testing in the simulator, see `Examples/ARCPurchasingDemoApp/README
 
 ### Pre-Development
 - [ ] App Store Connect products created and in "Ready to Submit" state
-- [ ] RevenueCat project configured with entitlements and offerings
+- [ ] Provider chosen: StoreKit 2 or RevenueCat
+- [ ] RevenueCat project configured with entitlements and offerings (RevenueCat provider only)
 - [ ] Entitlement identifier chosen and documented (`"premium"` recommended)
 - [ ] `PurchaseRepository` protocol defined in Domain layer
 
 ### Implementation
-- [ ] `ARCPurchaseManager.configure()` called in `App.init` (before any view appears)
+- [ ] `ARCPurchaseManager.configure(with:provider:)` called at app launch (before any view appears)
 - [ ] Only Data layer imports `ARCPurchasing`
-- [ ] All `PurchaseResult` cases handled (`.success`, `.cancelled`, `.pending`, `.requiresAction`, `.unknown`)
+- [ ] All `PurchaseResult` cases handled (`.success`, `.cancelled`, `.pending`, `.requiresAction`, `.restored`, `.unknown`)
 - [ ] Restore Purchases accessible from Settings or Paywall
 - [ ] Loading state shown while `isPurchasing == true`
 - [ ] `PurchaseAnalytics` implementation wired up
-- [ ] Unit tests written using `MockPurchaseProvider`
+- [ ] Unit tests written against a mock of the app's `PurchaseRepository`
 
 ### Pre-Launch
 - [ ] Sandbox purchase flow tested end-to-end on device
-- [ ] Production RevenueCat API key in xcconfig (not hardcoded)
+- [ ] Production RevenueCat API key in xcconfig, not hardcoded (RevenueCat provider only)
 - [ ] Tested on all supported platforms (if multi-platform)
 - [ ] App Store Review Guidelines §3.1 compliance verified (restore button, disclosure)
 - [ ] Paywall reviewed against [`paywall-patterns.md`](./paywall-patterns.md) checklist
 
 ### Post-Launch
-- [ ] RevenueCat Dashboard monitored for first 7 days
+- [ ] RevenueCat Dashboard monitored for first 7 days (RevenueCat provider only)
 - [ ] Trial-to-paid conversion baseline established
 - [ ] First pricing A/B test planned
 
