@@ -65,7 +65,7 @@ Best for: feature unlocks, premium tier upsell, post-aha-moment
 └─────────────────────────────┘
 ```
 
-**ARCPurchasingUI**: `ARCPaywallView` or `.presentARCPaywall(isPresented:)`
+**ARCPurchasingUI**: `ARCPaywallView(configuration:)` or `.presentARCPaywall(isPresented:configuration:theme:onPurchaseCompleted:)`. The sheet dismisses itself after a successful purchase or restore.
 
 ### 2. Contextual Feature Gate (Medium Friction, High Intent)
 
@@ -82,7 +82,7 @@ Best for: gating specific premium features in context
 └─────────────────────────────┘
 ```
 
-**ARCPurchasingUI**: `.presentARCPaywallIfNeeded(entitlement:)` — automatically presents only when the user lacks the entitlement.
+**ARCPurchasingUI**: `.presentARCPaywallIfNeeded(entitlement:configuration:theme:onPurchaseCompleted:)` — checks the entitlement on appear and presents the paywall only when the user lacks it.
 
 ### 3. Footer / Embedded (Low Friction, Lower Conversion)
 
@@ -99,7 +99,7 @@ Best for: persistent upsell without interrupting the main flow; works well in co
 └─────────────────────────────┘
 ```
 
-**ARCPurchasingUI**: `.arcPaywallFooter()` — iOS only.
+ARCPurchasingUI ships no footer component. Build the footer in the app and open the full paywall with `.presentARCPaywall(isPresented:configuration:)`.
 
 ### 4. Onboarding Gate (Subscription-First Model)
 
