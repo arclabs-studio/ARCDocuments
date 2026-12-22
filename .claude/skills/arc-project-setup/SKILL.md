@@ -84,27 +84,41 @@ ARCPackageName/
 ### ARCDevTools Installation
 
 ```bash
-# 1. Install tools
-brew install swiftlint swiftformat
-
-# 2. Add as submodule
+# 1. Add as submodule
 git submodule add https://github.com/arclabs-studio/ARCDevTools
+git submodule update --init --recursive
 
-# 3. Run setup
+# 2. Run setup
 ./ARCDevTools/arcdevtools-setup --with-workflows
 
+# 3. Install the pinned SwiftLint and SwiftFormat into .arc-tools/bin
+make tools
+
 # 4. Commit
-git add .gitmodules ARCDevTools/ .swiftlint.yml .swiftformat Makefile
+git add .gitmodules ARCDevTools/ .gitignore .github/ .swift-version .arc-tool-versions \
+        .swiftlint.base.yml .swiftlint.yml .swiftformat Makefile
 git commit -m "chore: integrate ARCDevTools"
+```
+
+SwiftLint and SwiftFormat are not installed with Homebrew. Their versions are pinned in `ARCDevTools/configs/tool-versions`, so local runs and CI use the same build.
+
+```bash
+# Setup options
+./ARCDevTools/arcdevtools-setup --no-workflows   # Skip GitHub Actions workflows
+./ARCDevTools/arcdevtools-setup --force          # Overwrite .swiftlint.yml and .swiftformat
+./ARCDevTools/arcdevtools-setup --all-workflows  # Full workflow set in a repo with its own CI
+./ARCDevTools/arcdevtools-setup --help
 ```
 
 ### Makefile Commands
 
 ```bash
 make help      # Show all commands
+make tools     # Install the pinned SwiftLint and SwiftFormat
 make lint      # Run SwiftLint
 make format    # Check formatting
 make fix       # Apply SwiftFormat
+make build     # Build the package or the app
 make test      # Run tests
 make clean     # Clean build
 make setup     # Re-run ARCDevTools setup
@@ -114,61 +128,26 @@ make setup     # Re-run ARCDevTools setup
 
 | File | Purpose |
 |------|---------|
-| `.swiftlint.yml` | SwiftLint rules (copied from ARCDevTools) |
-| `.swiftformat` | SwiftFormat rules (copied from ARCDevTools) |
+| `.arc-tool-versions` | Pinned SwiftLint and SwiftFormat versions (refreshed on every setup run) |
+| `.swiftlint.base.yml` | Studio SwiftLint rules (refreshed on every setup run, do not edit) |
+| `.swiftlint.yml` | Project paths and local rule tweaks (project-owned, kept on re-run) |
+| `.swiftformat` | SwiftFormat rules (project-owned, kept on re-run) |
 | `Makefile` | Common development commands |
 | `.git/hooks/pre-commit` | Auto-format and lint before commit |
-| `.git/hooks/pre-push` | Run tests before push |
+| `.git/hooks/pre-push` | Lint and format checks before push; blocks deletion and non-fast-forward pushes of `main` and `develop` |
 
-### GitHub Actions (Swift Packages)
+### GitHub Actions
 
-```yaml
-# .github/workflows/tests.yml
-name: Tests
-on: [push, pull_request]
+`arcdevtools-setup --with-workflows` installs the workflows. The templates in ARCDevTools are the source of truth; read them there instead of copying them.
 
-jobs:
-  test-macos:
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          submodules: recursive
-      - run: swift test --parallel
+| | Swift Packages | iOS Apps |
+|---|---|---|
+| **Tests template** | `ARCDevTools/workflows-spm/tests.yml` | `ARCDevTools/workflows-ios/tests.yml` |
+| **Runners** | macOS and Linux. Linux is skipped when `Package.swift` declares `platforms:` | macOS only, on an iOS Simulator |
+| **Coverage** | Fails below 80%, warns below 100% | Fails below 80% |
+| **Quality template** | `ARCDevTools/workflows-spm/quality.yml` | `ARCDevTools/workflows-ios/quality.yml` |
 
-  test-linux:
-    runs-on: ubuntu-latest
-    container: swift:6.0
-    steps:
-      - uses: actions/checkout@v4
-      - run: swift test --parallel
-```
-
-### GitHub Actions (iOS Apps)
-
-```yaml
-# .github/workflows/tests.yml
-name: Tests
-on: [push, pull_request]
-
-jobs:
-  test-ios:
-    runs-on: macos-15
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          submodules: recursive
-
-      - name: Select Xcode
-        run: sudo xcode-select -s /Applications/Xcode_16.2.app
-
-      - name: Test
-        run: |
-          xcodebuild test \
-            -scheme "YourApp" \
-            -destination "platform=iOS Simulator,name=iPhone 16" \
-            CODE_SIGNING_ALLOWED=NO
-```
+Both project types also get `enforce-gitflow.yml`, `sync-develop.yml`, `release-drafter.yml` and `validate-pr-title.yml`. A repository with its own CI workflows only gets the ARCDevTools-generated ones refreshed, unless you pass `--all-workflows`. iOS apps also get Xcode Cloud `ci_scripts/`.
 
 ## ARC Labs Packages
 
@@ -221,7 +200,7 @@ For complete guides:
 
 ### SwiftLint Not Found
 ```bash
-brew reinstall swiftlint
+make tools  # Installs the pinned SwiftLint and SwiftFormat into .arc-tools/bin
 ```
 
 ### Pre-commit Hook Not Running
@@ -264,8 +243,8 @@ User says: "Add ARCDevTools to my app"
 
 1. `git submodule add https://github.com/arclabs-studio/ARCDevTools`
 2. `./ARCDevTools/arcdevtools-setup --with-workflows`
-3. Verify `.swiftlint.yml`, `.swiftformat`, `Makefile` created
-4. Test: `make lint && make format`
+3. Verify `.swiftlint.base.yml`, `.swiftlint.yml`, `.swiftformat`, `.arc-tool-versions`, `Makefile` created
+4. Test: `make tools && make lint && make format`
 5. Commit: `chore: integrate ARCDevTools`
 6. Result: Automated linting, formatting, and CI workflows
 

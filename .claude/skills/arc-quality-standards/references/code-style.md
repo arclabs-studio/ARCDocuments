@@ -24,148 +24,31 @@
 
 **Installation** (via ARCDevTools):
 ```bash
-# ARCDevTools includes SwiftLint configuration
-swift package resolve
+./ARCDevTools/arcdevtools-setup   # Writes .swiftlint.base.yml and .swiftlint.yml
+make tools                        # Installs the pinned SwiftLint into .arc-tools/
 ```
 
-**Configuration** (`.swiftlint.yml`):
-```yaml
-# SwiftLint Configuration for ARC Labs
+**Configuration**:
 
-disabled_rules:
-  - trailing_whitespace  # SwiftFormat handles this
-  - vertical_whitespace  # SwiftFormat handles this
+- `.swiftlint.base.yml` holds the studio rules. The setup script copies it from `ARCDevTools/configs/swiftlint.base.yml` on every run. Do not edit it.
+- `.swiftlint.yml` belongs to the project. It sets `parent_config: .swiftlint.base.yml`, the `included:` paths and any project-specific change.
 
-opt_in_rules:
-  - array_init
-  - attributes
-  - closure_end_indentation
-  - closure_spacing
-  - contains_over_filter_count
-  - contains_over_filter_is_empty
-  - contains_over_first_not_nil
-  - discouraged_object_literal
-  - empty_count
-  - empty_string
-  - explicit_init
-  - fatal_error_message
-  - first_where
-  - flatmap_over_map_reduce
-  - force_unwrapping
-  - implicit_return
-  - joined_default_parameter
-  - last_where
-  - literal_expression_end_indentation
-  - multiline_arguments
-  - multiline_function_chains
-  - multiline_literal_brackets
-  - multiline_parameters
-  - operator_usage_whitespace
-  - overridden_super_call
-  - prefer_self_type_over_type_of_self
-  - redundant_nil_coalescing
-  - redundant_type_annotation
-  - sorted_first_last
-  - toggle_bool
-  - unneeded_parentheses_in_closure_argument
-  - vertical_whitespace_closing_braces
-  - vertical_whitespace_opening_braces
-  - yoda_condition
+The full rule list is in the SwiftLint Configuration section of the [ARCDevTools guide](https://github.com/arclabs-studio/ARCKnowledge/blob/main/Tools/arcdevtools.md). The limits are:
 
-# Metrics
-line_length:
-  warning: 120
-  error: 150
-  ignores_function_declarations: true
-  ignores_comments: true
-  ignores_urls: true
+| Metric | Warning | Error |
+|--------|---------|-------|
+| Line length | 120 | 150 |
+| Type body length | 300 | 500 |
+| Function body length | 50 | 100 |
+| File length | 500 | 1000 |
+| Identifier name | min 2 | max 60 |
+| Type name | min 3 | max 50 |
 
-file_length:
-  warning: 400
-  error: 500
-
-type_body_length:
-  warning: 300
-  error: 400
-
-function_body_length:
-  warning: 40
-  error: 60
-
-function_parameter_count:
-  warning: 5
-  error: 8
-
-cyclomatic_complexity:
-  warning: 10
-  error: 20
-
-nesting:
-  type_level: 2
-  statement_level: 5
-
-# Naming
-identifier_name:
-  min_length:
-    warning: 2
-    error: 1
-  max_length:
-    warning: 40
-    error: 60
-  excluded:
-    - id
-    - x
-    - y
-    - z
-
-type_name:
-  min_length: 3
-  max_length: 40
-  excluded:
-    - ID
-    - URL
-
-# Custom Rules
-custom_rules:
-  no_print:
-    name: "No Print Statements"
-    regex: '\bprint\('
-    message: "Use ARCLogger instead of print()"
-    severity: warning
-    
-  no_force_cast:
-    name: "No Force Cast"
-    regex: 'as!'
-    message: "Avoid force casting. Use conditional cast (as?) instead"
-    severity: error
-    
-  no_force_try:
-    name: "No Force Try"
-    regex: 'try!'
-    message: "Avoid force try. Use proper error handling"
-    severity: error
-
-excluded:
-  - .build
-  - DerivedData
-  - Carthage
-  - Pods
-  - vendor
-```
+Force unwrap, force cast (`as!`) and force try (`try!`) are lint violations. `todo` and `sorted_imports` are disabled, and SwiftFormat owns attribute placement and import order.
 
 **Usage**:
 ```bash
-# Lint all files
-swiftlint
-
-# Lint specific file
-swiftlint lint --path Sources/MyFile.swift
-
-# Auto-fix (where possible)
-swiftlint --fix
-
-# Check configuration
-swiftlint rules
+make lint   # Run SwiftLint
 ```
 
 ---
@@ -189,69 +72,32 @@ Warnings = errors. Never compile or commit code that has warnings.
 
 **Installation** (via ARCDevTools):
 ```bash
-# ARCDevTools includes SwiftFormat configuration
-swift package resolve
+./ARCDevTools/arcdevtools-setup   # Writes .swiftformat
+make tools                        # Installs the pinned SwiftFormat into .arc-tools/
 ```
 
-**Configuration** (`.swiftformat`):
-```
-# Indentation
---indent 4
---tabwidth 4
---xcodeindentation enabled
+**Configuration** (`.swiftformat`, copied from `ARCDevTools/configs/swiftformat`):
 
-# Line width
---maxwidth 120
+| Option | Value |
+|--------|-------|
+| `--indent` | 4 |
+| `--maxwidth` | 120 |
+| `--allman` | false |
+| `--self` | remove |
+| `--wraparguments`, `--wrapparameters`, `--wrapcollections` | after-first |
+| `--closingparen` | same-line |
+| `--importgrouping` | testable-bottom |
+| `--ifdef` | no-indent |
+| `--type-attributes` | prev-line |
+| `--func-attributes`, `--stored-var-attributes`, `--computed-var-attributes`, `--complex-attributes` | same-line |
+| `--extensionacl` | on-extension |
 
-# Brace style
---allman false
---wraparguments after-first
---wrapparameters after-first
---wrapcollections after-first
---closingparen balanced
-
-# Imports
---importgrouping testable-bottom
---stripunusedargs always
-
-# Spacing
---trimwhitespace always
---commas never
---semicolons inline
---linebreaks lf
-
-# Self
---self remove
-
-# Wrapping
---wrapternary before-operators
-
-# Attributes - Always on same line (ARC Labs style)
---type-attributes same-line
---func-attributes same-line
---stored-var-attributes same-line
---computed-var-attributes same-line
---complex-attributes same-line
-
-# Organization
---organizetypes actor,class,enum,struct
---marktypes always
---extensionacl on-declarations
-
-# Exclude
---exclude .build,DerivedData,Pods,Carthage,Generated
-```
+The file in ARCDevTools is the source of truth. The SwiftFormat Configuration section of the [ARCDevTools guide](https://github.com/arclabs-studio/ARCKnowledge/blob/main/Tools/arcdevtools.md) describes it.
 
 **Usage**:
 ```bash
-# Format all files
-swiftformat .
-
-# Format specific file
-swiftformat Sources/MyFile.swift
-
-# Check without modifying
-swiftformat --lint .
+make format   # Check formatting without changing files
+make fix      # Apply SwiftFormat
 ```
 
 ---
@@ -792,8 +638,8 @@ These APIs are banned across all ARC Labs projects. Using them fails code review
 
 Before committing code:
 
-- [ ] SwiftFormat applied (`swiftformat .`)
-- [ ] SwiftLint passes (`swiftlint`)
+- [ ] SwiftFormat applied (`make fix`)
+- [ ] SwiftLint passes (`make lint`)
 - [ ] Zero compiler warnings (zero warnings policy)
 - [ ] No forbidden APIs (see Forbidden APIs section above)
 - [ ] No force unwrapping in production code
@@ -803,40 +649,20 @@ Before committing code:
 - [ ] Access control explicit
 - [ ] No magic numbers
 - [ ] Meaningful variable names
-- [ ] Functions under 40 lines
+- [ ] Functions under 50 lines
 - [ ] Types under 300 lines
 
 ---
 
 ## 🔧 Pre-commit Hook
 
-**Setup** (via ARCDevTools):
+`./ARCDevTools/arcdevtools-setup` installs the hook. On each commit it:
 
-```bash
-# ARCDevTools installs pre-commit hooks automatically
-```
+1. Runs SwiftFormat on the staged Swift files and stages the result again
+2. Runs SwiftLint in strict mode on the staged files inside the `included:` paths of `.swiftlint.yml`
+3. Blocks the commit if SwiftLint reports a violation
 
-**Manual Hook** (`.git/hooks/pre-commit`):
-
-```bash
-#!/bin/sh
-
-echo "🏃🏽‍♂️ Running SwiftFormat..."
-swiftformat . --lint
-if [ $? -ne 0 ]; then
-    echo "❌ SwiftFormat check failed. Run 'swiftformat .' to fix."
-    exit 1
-fi
-
-echo "🏃🏽‍♂️ Running SwiftLint..."
-swiftlint
-if [ $? -ne 0 ]; then
-    echo "❌ SwiftLint check failed. Fix errors before committing."
-    exit 1
-fi
-
-echo "✅ All checks passed!"
-```
+See the Git Hooks section of the [ARCDevTools guide](https://github.com/arclabs-studio/ARCKnowledge/blob/main/Tools/arcdevtools.md).
 
 ---
 
