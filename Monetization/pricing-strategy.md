@@ -82,11 +82,11 @@ Start with the US price as the baseline:
 | India | 0.15–0.25× | Apple manages INR pricing natively |
 | Southeast Asia | 0.3–0.5× | Varies significantly by country |
 
-**Tool**: Use RevenueCat Experiments to A/B test pricing by country. See [`tools-references.md`](./tools-references.md#ab-testing).
+**Tool** (RevenueCat provider only): Use RevenueCat Experiments to A/B test pricing by country. See [`tools-references.md`](./tools-references.md#ab-testing).
 
 ### Offering Segmentation
 
-Use RevenueCat Offerings to serve different price points to different markets without app updates:
+RevenueCat provider only. Use RevenueCat Offerings to serve different price points to different markets without app updates:
 
 ```
 Default Offering      → Global (USD base)
@@ -107,7 +107,7 @@ Default Offering      → Global (USD base)
 | **ARPPU** | Average Revenue Per Paying User | Depends on price point |
 | **LTV** | Lifetime Value = ARPPU × avg subscription length | > 3× CAC |
 
-**Minimum instrumentation**: Track trial starts, trial conversions, and cancellations via `PurchaseAnalytics`. See [`tools-references.md`](./tools-references.md) for RevenueCat Charts.
+**Minimum instrumentation**: Track `purchaseStarted`, `purchaseCompleted`, `purchaseCancelled` and `purchaseFailed` via `PurchaseAnalytics`; the package emits them from `purchase(_:)`. `PurchaseEvent` has no trial events: read trial starts and conversions in App Store Connect or, with the RevenueCat provider, in RevenueCat Charts. See [`tools-references.md`](./tools-references.md) for the full event list.
 
 ---
 
@@ -134,7 +134,7 @@ The free tier should be genuinely useful — not crippled — but clearly limite
 - [ ] Monthly-equivalent of annual plan displayed in UI
 - [ ] Price localization reviewed for at least 5 major markets (US, EU, JP, BR, IN)
 - [ ] Introductory offer configured in App Store Connect if using free trial
-- [ ] RevenueCat Offerings set up to allow price changes without app update
+- [ ] RevenueCat Offerings set up to allow price changes without app update (RevenueCat provider only)
 - [ ] Analytics events wired to track trial-to-paid conversion
 
 ---
@@ -142,5 +142,5 @@ The free tier should be genuinely useful — not crippled — but clearly limite
 ## 🔗 Related Docs
 
 - [`paywall-patterns.md`](./paywall-patterns.md) — Designing high-converting paywall UI
-- [`tools-references.md`](./tools-references.md) — RevenueCat Experiments for A/B price testing
+- [`tools-references.md`](./tools-references.md) — RevenueCat Experiments for A/B price testing (RevenueCat provider only)
 - [`integration-guide.md`](./integration-guide.md) — Wiring multiple offerings into ARCPurchasing
