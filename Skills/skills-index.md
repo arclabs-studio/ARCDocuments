@@ -10,8 +10,8 @@
 |--------|-------|------------|
 | **ARC doctrine** | Binding rules per area, shipped by ARCAgentStack | Binding - read before working in the area; wins on conflict |
 | **ARC Labs** | Architecture, workflow, quality | Prescriptive - MVVM+C, native navigation, Clean Architecture |
-| **Axiom** | iOS APIs, diagnostics, performance | Agnóstico - Apple official patterns, comprehensive coverage |
-| **Van der Lee** | Education, deep dives | Agnóstico - Teaching concepts, best practices |
+| **Axiom** | iOS APIs, diagnostics, performance | Agnostic - Apple official patterns, comprehensive coverage |
+| **Van der Lee** | Education, deep dives | Agnostic - Teaching concepts, best practices |
 
 ---
 
@@ -110,7 +110,7 @@ Use for **learning** and **general guidance** without architecture constraints.
 | `swift-concurrency` | Learning async/await, actors, Sendable, migration |
 
 **Characteristics**:
-- Agnóstico (no architecture imposed)
+- Agnostic (no architecture imposed)
 - Excellent educational content
 - Based on official Apple patterns
 - Regular updates for new iOS versions
