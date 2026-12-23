@@ -38,7 +38,7 @@ All packages live under `github.com/arclabs-studio/`:
 | `ARCMetrics` | `ARCMetrics` | TelemetryDeck + MetricKit |
 | `ARCMaps` | `ARCMaps` | MapKit + Google Places |
 | `ARCIntelligence` | `ARCIntelligence` | Foundation Models, OpenAI, Anthropic |
-| `ARCPurchasing` | `ARCPurchasing` | In-App Purchases via RevenueCat |
+| `ARCPurchasing` | `ARCPurchasing` | In-App Purchases (StoreKit 2 or RevenueCat) |
 | `ARCAuthentication` | `ARCAuthentication` | SIWA + Vapor backend auth |
 | `ARCDistribution` | `ARCDistribution` | App Store Connect API client, metadata management |
 | `ARCMetricsOTel` | `ARCMetricsOTel` | OpenTelemetry export over OTLP/HTTP (unreleased) |
