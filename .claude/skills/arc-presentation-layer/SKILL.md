@@ -422,6 +422,6 @@ User says: "Set up tab navigation"
 | Testing ViewModels                | `/arc-tdd-patterns`                     |
 | UI/Accessibility guidelines       | `/arc-quality-standards`                |
 | Data layer implementation         | `/arc-data-layer`                       |
-| Advanced iOS 26 Liquid Glass      | `axiom-liquid-glass`, `axiom-swiftui-26-ref` |
+| Advanced iOS 26 Liquid Glass      | `axiom:axiom-design`, `axiom:axiom-swiftui` |
 | SwiftUI general patterns          | `swiftui-expert-skill`                  |
 | Swift Concurrency in ViewModels   | `swift-concurrency`                     |

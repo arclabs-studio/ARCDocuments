@@ -275,7 +275,7 @@ grep -rn "foregroundStyle(.black)\|foregroundStyle(.white)\|foregroundColor(.bla
 
 ## Domain I: Concurrency
 
-**Reference**: `/arc-swift-architecture` (Concurrency section), `axiom-swift-concurrency`
+**Reference**: `/arc-swift-architecture` (Concurrency section), `axiom:axiom-concurrency`
 
 **Check for**:
 - [ ] `@MainActor @Observable final class` on app-target ViewModels (class-level, not per-method)
@@ -425,8 +425,8 @@ During the audit, invoke these skills for domain-specific deep dives:
 | Presentation issues | `/arc-presentation-layer` |
 | Testing gaps | `/arc-tdd-patterns` |
 | Code style violations | `/arc-quality-standards` |
-| Concurrency issues | `axiom-swift-concurrency` |
-| Accessibility issues | `axiom-ios-accessibility` |
+| Concurrency issues | `axiom:axiom-concurrency` |
+| Accessibility issues | `axiom:axiom-accessibility` |
 | SwiftUI problems | `swiftui-expert-skill` |
 
 | If you need... | Use |

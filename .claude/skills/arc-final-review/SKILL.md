@@ -47,8 +47,8 @@ Based on changed files, categorize into domains:
 | **Data Layer** | `*Repository.swift`, `*DataSource.swift`, `@Model` types, SwiftData | `swiftdata-architecture`, `/axiom:axiom-data` |
 | **Architecture** | ViewModels, Use Cases, composition root | `/arc-swift-architecture` |
 | **Testing** | `*Tests.swift`, test targets | `/arc-tdd-patterns` |
-| **Navigation** | Router, NavigationStack, deep links | `/axiom:axiom-swiftui-nav` |
-| **Performance** | Heavy computations, memory, energy | `/axiom:axiom-ios-performance` |
+| **Navigation** | Router, NavigationStack, deep links | `/axiom:axiom-swiftui` |
+| **Performance** | Heavy computations, memory, energy | `/axiom:axiom-performance` |
 
 ### Step 3: Generate Domain-Specific Analysis
 
@@ -258,7 +258,7 @@ When issues are found, use these skills for detailed guidance:
 | SwiftUI patterns | `/swiftui-expert-skill` |
 | Concurrency bugs | `/swift-concurrency` |
 | SwiftData issues | `swiftdata-architecture`, `/axiom:axiom-data` |
-| Performance | `/axiom:axiom-ios-performance` |
+| Performance | `/axiom:axiom-performance` |
 | Testing gaps | `/arc-tdd-patterns` |
 | Architecture violations | `/arc-swift-architecture` |
 

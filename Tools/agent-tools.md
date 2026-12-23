@@ -75,7 +75,7 @@ Enabled in `~/.claude/settings.json`.
 | Plugin | What it does |
 |---|---|
 | **swift-lsp** (`swift-lsp@claude-plugins-official`) | Swift Language Server Protocol — real-time compiler diagnostics, autocompletion context, type info |
-| **axiom** (`axiom@axiom-marketplace`) | Observability and analytics integration |
+| **axiom** (`axiom@axiom-marketplace`) | Apple-platform skills, routers and auditors (SwiftUI, data, concurrency, build, testing) |
 | **slack** (`slack@claude-plugins-official`) | Slack workspace integration for notifications and communication |
 
 ---
