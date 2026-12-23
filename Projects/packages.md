@@ -72,6 +72,11 @@ ARCPackageName/
 
 ### Infrastructure Packages
 
+**ARCAuthentication** - Backend-agnostic credential provider
+- Sign in with Apple (`AppleCredentialProvider`) and Google Sign-In (`GoogleCredentialProvider`, separate `ARCAuthGoogle` target)
+- Returns provider credentials for any backend (Firebase, Vapor, Supabase, ...)
+- `CredentialProviding` protocol for custom providers; `MockCredentialProvider` for tests
+
 **ARCDesignSystem**: Consistent design system
 - Configure typography
 - Configure colors
@@ -82,6 +87,11 @@ ARCPackageName/
 - Pre-commit hooks
 - Code generation templates
 - Quality standards automation
+
+**ARCDistribution** - App Store distribution automation
+- App Store Connect API client with JWT authentication
+- Localized metadata management with character-limit validation
+- `arc-distribution` CLI for Xcode Cloud `ci_scripts/`
 
 **ARCFirebase**: Use when app needs:
 - Auth
