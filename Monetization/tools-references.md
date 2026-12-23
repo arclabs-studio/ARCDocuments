@@ -1,12 +1,14 @@
 # 🔧 Monetization Tools & References
 
-**Know your tools: RevenueCat is the operational hub for IAP, App Store Connect is the source of truth for products and subscriptions.**
+**Know your tools: App Store Connect is the source of truth for products and subscriptions. With the RevenueCat provider, RevenueCat is the operational hub for IAP.**
+
+The RevenueCat sections below apply with the RevenueCat provider. With the StoreKit 2 provider, use App Store Connect and your own analytics.
 
 ---
 
 ## 📊 RevenueCat Dashboard
 
-The RevenueCat Dashboard is the primary operations center for subscription analytics and management.
+Applies with the RevenueCat provider. The RevenueCat Dashboard is the primary operations center for subscription analytics and management.
 
 ### Key Sections
 
@@ -35,7 +37,7 @@ The RevenueCat Dashboard is the primary operations center for subscription analy
 
 ## 🧪 A/B Testing with RevenueCat Experiments {#ab-testing}
 
-RevenueCat Experiments let you test different Offerings (prices, trial lengths, package configurations) without an app update.
+Applies with the RevenueCat provider. RevenueCat Experiments let you test different Offerings (prices, trial lengths, package configurations) without an app update.
 
 ### Setup Steps
 
@@ -63,7 +65,7 @@ RevenueCat shows statistical confidence. Do not call a winner until p < 0.05 and
 
 ## 📱 App Store Connect — Subscription Management
 
-App Store Connect is where products are defined. RevenueCat reads from it; it is the source of truth.
+App Store Connect is where products are defined; it is the source of truth. With the RevenueCat provider, RevenueCat reads from it.
 
 ### Key Areas
 
@@ -93,49 +95,49 @@ App Store Connect is where products are defined. RevenueCat reads from it; it is
 ARCPurchasing's `PurchaseAnalytics` protocol lets you route purchase events to any analytics provider without changing the purchasing code.
 
 ```swift
-// Domain layer — implement this protocol
+// Data layer — implement this protocol
 final class MyAnalyticsProvider: PurchaseAnalytics {
     func track(_ event: PurchaseEvent) async {
         switch event {
-        case .purchaseStarted(let productID):
-            Analytics.logEvent("purchase_started", parameters: ["product_id": productID ?? ""])
-        case .purchaseCompleted(let productID):
-            Analytics.logEvent("purchase_completed", parameters: ["product_id": productID ?? ""])
-        case .trialStarted(let productID):
-            Analytics.logEvent("trial_started", parameters: ["product_id": productID ?? ""])
+        case let .purchaseCompleted(productID, price, currency, transactionID):
+            Analytics.logEvent(event.name, parameters: ["product_id": productID,
+                                                        "price": price,
+                                                        "currency": currency,
+                                                        "transaction_id": transactionID])
         default:
-            Analytics.logEvent(event.name, parameters: [:])
+            Analytics.logEvent(event.name, parameters: ["product_id": event.productID ?? ""])
         }
     }
 }
 
-// Usage
-await ARCPurchaseManager.shared.configure(
-    with: config,
-    analytics: MyAnalyticsProvider()
-)
+// Usage, at app launch
+try await ARCPurchaseManager.shared.configure(with: configuration,
+                                              provider: provider,
+                                              analytics: MyAnalyticsProvider())
 ```
 
 ### Available PurchaseEvents
 
 | Event | When Fired |
 |-------|-----------|
-| `productsFetched` | Products loaded from store |
-| `purchaseStarted` | User initiates a purchase |
-| `purchaseCompleted` | Purchase succeeds |
-| `purchaseFailed` | Purchase fails (includes error) |
-| `purchaseCancelled` | User cancels |
-| `restoreStarted` | Restore purchases initiated |
-| `restoreCompleted` | Restore succeeds |
-| `restoreFailed` | Restore fails |
-| `trialStarted` | Free trial begins |
-| `subscriptionRenewed` | Subscription auto-renews |
-| `subscriptionCancelled` | Subscription cancelled |
-| `subscriptionExpired` | Subscription expires |
-| `entitlementGranted` | Entitlement becomes active |
-| `entitlementRevoked` | Entitlement becomes inactive |
-| `paywallPresented` | Paywall view appears |
-| `paywallDismissed` | Paywall view dismissed |
+| `productViewed(productID:)` | Declared; the app emits it with `ARCPurchaseManager.track(_:)` |
+| `paywallViewed(paywallID:)` | `ARCPaywallView` appears |
+| `purchaseStarted(productID:)` | `purchase(_:)` starts |
+| `purchaseCompleted(productID:price:currency:transactionID:)` | `purchase(_:)` returns `.success` |
+| `purchaseCancelled(productID:)` | `purchase(_:)` returns `.cancelled` |
+| `purchaseFailed(productID:error:)` | `purchase(_:)` returns `.requiresAction` or `.unknown` (not when it throws) |
+| `purchasePending(productID:)` | `purchase(_:)` returns `.pending` |
+| `subscriptionRenewed(productID:)` | Declared; the app emits it with `ARCPurchaseManager.track(_:)` |
+| `subscriptionCancelled(productID:)` | Declared; the app emits it with `ARCPurchaseManager.track(_:)` |
+| `subscriptionExpired(productID:)` | Declared; the app emits it with `ARCPurchaseManager.track(_:)` |
+| `restorePurchasesStarted` | `restorePurchases()` starts |
+| `restorePurchasesCompleted` | `restorePurchases()` succeeds |
+| `restorePurchasesFailed(error:)` | `restorePurchases()` throws |
+| `paywallDismissed(paywallID:)` | User taps the close button of `ARCPaywallView` (iOS) |
+| `customerCenterOpened` | `ARCCustomerCenterView` appears (ARCPurchasingRevenueCatUI) |
+| `customerCenterDismissed` | `ARCCustomerCenterView` disappears (ARCPurchasingRevenueCatUI) |
+
+Every event has a `name` (for example `purchase_completed`) and an optional `productID`.
 
 **Integration options**: Firebase Analytics, Amplitude, TelemetryDeck, Mixpanel, or ARCMetrics.
 
@@ -143,7 +145,7 @@ await ARCPurchaseManager.shared.configure(
 
 ## 🔔 Webhooks & Server-Side Validation
 
-For apps with a backend that needs to verify subscription status:
+Applies with the RevenueCat provider. For apps with a backend that needs to verify subscription status:
 
 1. RevenueCat Dashboard → **Integrations** → **Webhooks**
 2. Add your server endpoint URL
