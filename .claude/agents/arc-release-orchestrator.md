@@ -4,9 +4,10 @@ description: |
   Use when the user says "prepare a release", "bump version to X.Y.Z",
   "open the release PR", "tag this release", or "ship vX.Y.Z". Prepares the
   release: updates CHANGELOG, bumps the version and opens the release PR
-  `develop → main`. The annotated tag on `main` and the GitHub release are
-  created by `/arc-release` after the merge. Does NOT merge, tag or publish
-  to the App Store.
+  (`develop → main` for a package, `release/X.Y.Z → main` for an app). The
+  annotated tag on `main` and the GitHub release are created by
+  `/arc-release` after the merge. Does NOT merge, tag or publish to the
+  App Store.
 model: sonnet
 tools:
   - Read
@@ -42,12 +43,11 @@ Invoke `arc-release` first to load ARC Labs release conventions.
 
 | Type | Version bump | Prepared from | Release PR |
 |------|-------------|------------|----------|
-| **Major** | X.0.0 | `develop` | `develop → main` |
-| **Minor** | x.Y.0 | `develop` | `develop → main` |
-| **Patch** | x.y.Z | `develop` | `develop → main` |
+| **Major / Minor / Patch — package** | X.0.0 / x.Y.0 / x.y.Z | `develop` | `develop → main` |
+| **Major / Minor / Patch — app** | X.0.0 / x.Y.0 / x.y.Z | `develop` | `release/X.Y.Z → main`, then sync `develop` |
 | **Hotfix** | x.y.Z | `main` | `hotfix/* → main`, then sync `develop` |
 
-ARC packages release with a release PR `develop → main` plus an annotated tag on `main`. There is no `release/*` branch for packages.
+ARC packages release with a release PR `develop → main` plus an annotated tag on `main`. There is no `release/*` branch for packages. Apps prepare the release on a `release/X.Y.Z` branch from `develop` (see `Workflow/git-branches.md`).
 
 ## Execution Steps
 
@@ -89,7 +89,8 @@ git pull origin develop     # main for a hotfix
 git checkout -b [preparation-branch]
 ```
 
-- **Regular release**: a short-lived preparation branch from `develop`, named after the conventions loaded in Step 1. Never `release/*` for a package.
+- **Package, regular release**: a short-lived preparation branch from `develop`, named after the conventions loaded in Step 1. Never `release/*` for a package.
+- **App, regular release**: `release/X.Y.Z` from `develop`.
 - **Hotfix**: a `hotfix/*` branch from `main`.
 
 ### Step 4: Update CHANGELOG.md
@@ -145,7 +146,7 @@ git push -u origin [preparation-branch]
 
 ### Step 6: Create the PRs
 
-**Regular release** — two PRs, in order. First bring the preparation commit into `develop`:
+**Package, regular release** — two PRs, in order. First bring the preparation commit into `develop`:
 
 ```
 mcp__arc-workflow__github_create_pr(branch: "[preparation-branch]",
@@ -162,6 +163,8 @@ mcp__arc-workflow__github_create_pr(branch: "develop",
                                     body: "[CHANGELOG section for this version]",
                                     base_branch: "main")
 ```
+
+**App, regular release** — one PR from `release/X.Y.Z` with `base_branch: "main"`; `develop` is synced after the merge.
 
 **Hotfix** — one PR from the `hotfix/*` branch with `base_branch: "main"`; `develop` is synced after the merge.
 
@@ -192,3 +195,4 @@ Next steps (manual):
 - **Never modify `Package.resolved`** directly
 - **Hotfix branches from `main`**, all other releases (major, minor, patch) from `develop`
 - **No `release/*` branch for packages** — release PR `develop → main` + annotated tag on `main`
+- **Apps release from `release/X.Y.Z`** — PR into `main`, then sync `develop` after the merge

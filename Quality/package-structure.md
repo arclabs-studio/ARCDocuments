@@ -1,6 +1,6 @@
 # 📁 Package Structure
 
-**Esta guía define la organización de carpetas y archivos para los Swift Packages de ARC Labs, basada en las mejores prácticas de la industria y los estándares de Apple, Alamofire, Vapor y otros proyectos de referencia.**
+**This guide defines the folder and file layout for ARC Labs Swift Packages, based on industry best practices and on the standards of Apple, Alamofire, Vapor and other reference projects.**
 
 > **📚 Related Documentation**
 > - For package standards and philosophy, see [`packages.md`](../Projects/packages.md)
@@ -9,28 +9,28 @@
 
 ---
 
-## 🎯 Principio General
+## 🎯 General Principle
 
-> **La estructura debe facilitar encontrar código, no complicarlo.**
-> Si dudas, empieza plano y refactoriza cuando el paquete crezca.
+> **The structure should make code easier to find, not harder.**
+> When in doubt, start flat and refactor as the package grows.
 
-La organización interna depende del **tamaño y complejidad** del paquete:
+The internal layout depends on the package's **size and complexity**:
 
-| Tamaño | Archivos | Organización Recomendada |
-|--------|----------|-------------------------|
-| Pequeño | < 10 | Estructura plana (sin subcarpetas) |
-| Mediano | 10-30 | Por tipo de componente |
-| Grande | > 30 | Por tipo + por funcionalidad |
+| Size | Files | Recommended Layout |
+|------|-------|--------------------|
+| Small | < 10 | Flat structure (no subfolders) |
+| Medium | 10-30 | By component type |
+| Large | > 30 | By type + by feature |
 
 ---
 
-## 📦 Estructura Raíz del Paquete
+## 📦 Package Root Structure
 
-### Estructura Mínima (Obligatoria SPM)
+### Minimum Structure (Required by SPM)
 
 ```
 ARCPackageName/
-├── Package.swift              # Manifiesto del paquete (OBLIGATORIO)
+├── Package.swift              # Package manifest (REQUIRED)
 ├── Sources/
 │   └── ARCPackageName/
 │       └── ARCPackageName.swift
@@ -39,30 +39,30 @@ ARCPackageName/
         └── ARCPackageNameTests.swift
 ```
 
-### Estructura Completa (Recomendada ARC Labs)
+### Full Structure (Recommended by ARC Labs)
 
 ```
 ARCPackageName/
-├── Package.swift              # Manifiesto del paquete
-├── README.md                  # Documentación principal
-├── LICENSE                    # Licencia (MIT)
-├── CHANGELOG.md               # Historial de cambios
-├── .swiftlint.yml             # Configuración SwiftLint (vía ARCDevTools)
-├── .swiftformat               # Configuración SwiftFormat (vía ARCDevTools)
+├── Package.swift              # Package manifest
+├── README.md                  # Main documentation
+├── LICENSE                    # License (MIT)
+├── CHANGELOG.md               # Change history
+├── .swiftlint.yml             # SwiftLint configuration (via ARCDevTools)
+├── .swiftformat               # SwiftFormat configuration (via ARCDevTools)
 ├── .gitignore
 ├── .github/
 │   └── workflows/
 │       └── ci.yml             # GitHub Actions CI/CD
 ├── Sources/
 │   └── ARCPackageName/
-│       └── [código fuente]
+│       └── [source code]
 ├── Tests/
 │   └── ARCPackageNameTests/
 │       └── [tests]
 ├── Examples/                  # Demo app (standalone Xcode project, see packages.md)
 │   └── ARCPackageNameDemoApp/
 │       └── ARCPackageNameDemoApp.xcodeproj
-└── Documentation.docc/        # Documentación DocC
+└── Documentation.docc/        # DocC documentation
     ├── ARCPackageName.md
     └── Articles/
         └── GettingStarted.md
@@ -70,77 +70,77 @@ ARCPackageName/
 
 ---
 
-## 📂 Paquete Pequeño (< 10 archivos)
+## 📂 Small Package (< 10 files)
 
-**Ejemplo: ARCLogger**
+**Example: ARCLogger**
 
-Usa estructura plana como Apple (swift-algorithms) y Alamofire:
+Use a flat structure, like Apple (swift-algorithms) and Alamofire:
 
 ```
 Sources/
 └── ARCLogger/
-    ├── Logger.swift           # Punto de entrada / API principal
-    ├── LogLevel.swift         # Enum de niveles
-    ├── LogDestination.swift   # Protocolo de destinos
+    ├── Logger.swift           # Entry point / main API
+    ├── LogLevel.swift         # Level enum
+    ├── LogDestination.swift   # Destination protocol
     ├── ConsoleDestination.swift
     ├── OSLogDestination.swift
     └── LogMessage.swift
 ```
 
-**Justificación**: Paquetes pequeños no necesitan subcarpetas. La navegación es directa y el overhead de carpetas añade complejidad innecesaria.
+**Rationale**: Small packages do not need subfolders. Navigation is direct, and extra folders add complexity for no benefit.
 
 ---
 
-## 📂 Paquete Mediano (10-30 archivos)
+## 📂 Medium Package (10-30 files)
 
-**Ejemplo: ARCStorage**
+**Example: ARCStorage**
 
-Organiza por tipo de componente:
+Organize by component type:
 
 ```
 Sources/
 └── ARCStorage/
-    ├── ARCStorage.swift           # Punto de entrada / Exports
+    ├── ARCStorage.swift           # Entry point / exports
     │
-    ├── Protocols/                 # Abstracciones públicas
+    ├── Protocols/                 # Public abstractions
     │   ├── StorageProvider.swift
     │   ├── Repository.swift
     │   └── CacheProvider.swift
     │
-    ├── Implementations/           # Implementaciones concretas
+    ├── Implementations/           # Concrete implementations
     │   ├── SwiftDataProvider.swift
     │   ├── CloudKitProvider.swift
     │   ├── UserDefaultsProvider.swift
     │   └── KeychainProvider.swift
     │
-    ├── Models/                    # Tipos de datos
+    ├── Models/                    # Data types
     │   ├── StorageConfiguration.swift
     │   └── CachePolicy.swift
     │
-    ├── Errors/                    # Tipos de error
+    ├── Errors/                    # Error types
     │   └── StorageError.swift
     │
-    ├── Extensions/                # Extensiones de tipos externos
+    ├── Extensions/                # Extensions of external types
     │   └── Data+Compression.swift
     │
-    └── Internal/                  # Código interno (no público)
+    └── Internal/                  # Internal code (not public)
         └── StorageQueue.swift
 ```
 
 ---
 
-## 📂 Paquete Grande (> 30 archivos)
+## 📂 Large Package (> 30 files)
 
-**Ejemplo: ARCUIComponents**
+**Example: ARCUIComponents**
 
-Combina organización por tipo y por funcionalidad:
+Combine organization by type and by feature:
 
 ```
 Sources/
 └── ARCUIComponents/
-    ├── ARCUIComponents.swift      # Exports públicos
+    ├── ARCUIComponents.swift      # Public exports
     │
-    ├── Core/                      # Infraestructura base
+    ├── Core/                      # Base infrastructure
     │   ├── Protocols/
     │   │   └── Themeable.swift
     │   ├── Extensions/
@@ -148,7 +148,7 @@ Sources/
     │   └── Utilities/
     │       └── LayoutCalculator.swift
     │
-    ├── Components/                # Componentes UI reutilizables
+    ├── Components/                # Reusable UI components
     │   ├── Buttons/
     │   │   ├── PrimaryButton.swift
     │   │   ├── SecondaryButton.swift
@@ -163,7 +163,7 @@ Sources/
     │       ├── TextField.swift
     │       └── SearchBar.swift
     │
-    ├── Modifiers/                 # ViewModifiers de SwiftUI
+    ├── Modifiers/                 # SwiftUI ViewModifiers
     │   ├── ShadowModifier.swift
     │   ├── ShimmerModifier.swift
     │   └── RoundedCornerModifier.swift
@@ -172,29 +172,29 @@ Sources/
     │   ├── PrimaryButtonStyle.swift
     │   └── RoundedTextFieldStyle.swift
     │
-    └── Resources/                 # Assets y recursos
+    └── Resources/                 # Assets and resources
         ├── Colors.xcassets
         └── Fonts/
 ```
 
 ---
 
-## 🧪 Organización de Tests
+## 🧪 Test Organization
 
-### Estructura Recomendada
+### Recommended Structure
 
 ```
 Tests/
 └── ARCPackageNameTests/
-    ├── Unit/                      # Tests unitarios (aislados, rápidos)
+    ├── Unit/                      # Unit tests (isolated, fast)
     │   ├── LoggerTests.swift
     │   ├── LogLevelTests.swift
     │   └── LogMessageTests.swift
     │
-    ├── Integration/               # Tests de integración (múltiples componentes)
+    ├── Integration/               # Integration tests (several components)
     │   └── LoggerIntegrationTests.swift
     │
-    └── Helpers/                   # Utilidades de test
+    └── Helpers/                   # Test utilities
         ├── Mocks/
         │   ├── MockLogDestination.swift
         │   └── MockStorageProvider.swift
@@ -202,41 +202,41 @@ Tests/
             └── TestData.swift
 ```
 
-### Convenciones de Nomenclatura
+### Naming Conventions
 
-| Tipo | Sufijo | Ejemplo |
+| Type | Suffix | Example |
 |------|--------|---------|
-| Tests unitarios | `Tests` | `LoggerTests.swift` |
-| Tests de integración | `IntegrationTests` | `LoggerIntegrationTests.swift` |
-| Tests de rendimiento | `PerformanceTests` | `LoggerPerformanceTests.swift` |
-| Mocks | `Mock` + nombre | `MockLogDestination.swift` |
-| Stubs | `Stub` + nombre | `StubNetworkClient.swift` |
-| Fakes | `Fake` + nombre | `FakeDatabase.swift` |
+| Unit tests | `Tests` | `LoggerTests.swift` |
+| Integration tests | `IntegrationTests` | `LoggerIntegrationTests.swift` |
+| Performance tests | `PerformanceTests` | `LoggerPerformanceTests.swift` |
+| Mocks | `Mock` + name | `MockLogDestination.swift` |
+| Stubs | `Stub` + name | `StubNetworkClient.swift` |
+| Fakes | `Fake` + name | `FakeDatabase.swift` |
 
 ---
 
-## 📚 Documentación (Documentation.docc/)
+## 📚 Documentation (Documentation.docc/)
 
-### Estructura DocC
+### DocC Structure
 
 ```
 Documentation.docc/
-├── ARCPackageName.md              # Landing page principal
-├── Articles/                      # Guías y tutoriales
+├── ARCPackageName.md              # Main landing page
+├── Articles/                      # Guides and tutorials
 │   ├── GettingStarted.md
 │   ├── Configuration.md
 │   └── Migration.md
-├── Tutorials/                     # Tutoriales interactivos (opcional)
+├── Tutorials/                     # Interactive tutorials (optional)
 │   └── BasicUsage.tutorial
-└── Resources/                     # Imágenes para documentación
+└── Resources/                     # Images for the documentation
     └── diagram.png
 ```
 
 ---
 
-## 🏗️ Estructuras por Tipo de Paquete
+## 🏗️ Structures by Package Type
 
-### Paquete de Infraestructura (Logger, Metrics)
+### Infrastructure Package (Logger, Metrics)
 
 ```
 Sources/ARCLogger/
@@ -247,7 +247,7 @@ Sources/ARCLogger/
 └── Configuration/   # LoggerConfiguration
 ```
 
-### Paquete de Networking
+### Networking Package
 
 ```
 Sources/ARCNetworking/
@@ -261,19 +261,19 @@ Sources/ARCNetworking/
 └── Extensions/      # URLRequest+Helpers
 ```
 
-### Paquete de UI Components
+### UI Components Package
 
 ```
 Sources/ARCUIComponents/
-├── Core/            # Protocolos base, extensiones comunes
-├── Components/      # Vistas reutilizables (agrupadas por tipo)
-├── Modifiers/       # ViewModifiers de SwiftUI
+├── Core/            # Base protocols, common extensions
+├── Components/      # Reusable views (grouped by type)
+├── Modifiers/       # SwiftUI ViewModifiers
 ├── Styles/          # ButtonStyle, TextFieldStyle, etc.
 ├── Tokens/          # Design tokens (spacing, corners, shadows)
-└── Resources/       # Assets, fonts, colores
+└── Resources/       # Assets, fonts, colors
 ```
 
-### Paquete de Persistencia
+### Persistence Package
 
 ```
 Sources/ARCStorage/
@@ -281,94 +281,105 @@ Sources/ARCStorage/
 ├── Providers/       # SwiftDataProvider, CloudKitProvider
 ├── Repositories/    # GenericRepository, CachedRepository
 ├── Models/          # StorageConfiguration, CachePolicy
-├── Migrations/      # Migraciones de datos (si aplica)
+├── Migrations/      # Data migrations (if any)
 └── Errors/          # StorageError
 ```
 
-### Paquete de Navegación
+### Navigation Package
+
+ARCNavigation's actual layout is flat:
 
 ```
 Sources/ARCNavigation/
-├── Protocols/       # Router, Coordinator, Destination
-├── Core/            # NavigationStack, DeepLinkHandler
-├── Coordinators/    # AppCoordinator, FeatureCoordinator
-├── Routes/          # Route definitions
-└── Extensions/      # NavigationPath+Helpers
+├── Coordinator.swift
+├── NavigationStyle.swift
+├── NavigationTab.swift
+├── PreviewRoute.swift
+├── Route.swift
+├── Router.swift
+├── RouterSplitView.swift
+├── SplitDetailRoot.swift
+├── TabRouter.swift
+├── View+Router.swift
+├── View+TabRouter.swift
+└── ARCNavigation.docc/
+    ├── ARCNavigation.md
+    └── Articles/    # GettingStarted, Architecture, AdvancedUsage, TestingGuide
 ```
 
 ---
 
-## 🚫 Carpetas que NO Usar
+## 🚫 Folders to Avoid
 
-| Carpeta | Problema | Alternativa |
-|---------|----------|-------------|
-| `Utils/` o `Utilities/` | Demasiado genérico, se convierte en cajón de sastre | `Extensions/`, `Helpers/` específicos |
-| `Common/` | Vago, no describe contenido | Nombre específico según funcionalidad |
-| `Misc/` | Indefinido | Distribuir en carpetas apropiadas |
-| `Base/` | Ambiguo | `Core/`, `Protocols/` |
-| `Shared/` | En paquetes todo es compartido | Eliminar o usar nombre específico |
+| Folder | Problem | Alternative |
+|--------|---------|-------------|
+| `Utils/` or `Utilities/` | Too generic; becomes a junk drawer | Specific `Extensions/`, `Helpers/` |
+| `Common/` | Vague; does not describe its content | A specific name based on the feature |
+| `Misc/` | Undefined | Spread the files across the right folders |
+| `Base/` | Ambiguous | `Core/`, `Protocols/` |
+| `Shared/` | In a package everything is shared | Remove it or use a specific name |
 
 ---
 
-## ✅ Checklist de Estructura
+## ✅ Structure Checklist
 
-### Archivos Raíz
-- [ ] `Package.swift` configurado correctamente
-- [ ] `README.md` con badge, instalación y uso básico
+### Root Files
+- [ ] `Package.swift` configured correctly
+- [ ] `README.md` with badge, installation and basic usage
 - [ ] `LICENSE` (MIT)
-- [ ] `CHANGELOG.md` con formato Keep a Changelog
-- [ ] `.gitignore` apropiado
-- [ ] Configuración de CI/CD en `.github/workflows/`
+- [ ] `CHANGELOG.md` in Keep a Changelog format
+- [ ] A suitable `.gitignore`
+- [ ] CI/CD configuration in `.github/workflows/`
 
 ### Sources/
-- [ ] Archivo de entrada con exports públicos (`ARCPackageName.swift`)
-- [ ] Organización coherente (plana para pequeños, por tipo para medianos+)
-- [ ] Protocolos separados de implementaciones
-- [ ] Código interno marcado como `internal` o en carpeta `Internal/`
-- [ ] Recursos en carpeta `Resources/` si aplica
+- [ ] Entry file with public exports (`ARCPackageName.swift`)
+- [ ] Consistent layout (flat for small packages, by type for medium and larger)
+- [ ] Protocols separate from implementations
+- [ ] Internal code marked `internal` or placed in an `Internal/` folder
+- [ ] Resources in a `Resources/` folder, if any
 
 ### Tests/
-- [ ] Tests unitarios en `Unit/`
-- [ ] Tests de integración en `Integration/` (si aplica)
-- [ ] Mocks y helpers en `Helpers/`
-- [ ] Cobertura mínima 80%, objetivo 100%
+- [ ] Unit tests in `Unit/`
+- [ ] Integration tests in `Integration/` (if any)
+- [ ] Mocks and helpers in `Helpers/`
+- [ ] Minimum coverage 80%, target 100%
 
 ### Documentation.docc/
-- [ ] Landing page principal
-- [ ] Artículo de Getting Started
-- [ ] Todos los tipos públicos documentados
+- [ ] Main landing page
+- [ ] Getting Started article
+- [ ] All public types documented
 
 ---
 
-## 📖 Referencias de la Industria
+## 📖 Industry References
 
-### Paquetes de Apple
-- [swift-algorithms](https://github.com/apple/swift-algorithms): Estructura plana, algoritmos individuales como archivos
-- [swift-collections](https://github.com/apple/swift-collections): Organización por tipo de colección
-- [swift-async-algorithms](https://github.com/apple/swift-async-algorithms): Similar a swift-algorithms
+### Apple Packages
+- [swift-algorithms](https://github.com/apple/swift-algorithms): Flat structure, one file per algorithm
+- [swift-collections](https://github.com/apple/swift-collections): Organized by collection type
+- [swift-async-algorithms](https://github.com/apple/swift-async-algorithms): Similar to swift-algorithms
 
-### Paquetes de Terceros
-- [Alamofire](https://github.com/Alamofire/Alamofire): Estructura plana, ~20 archivos en raíz de Sources
-- [Vapor](https://github.com/vapor/vapor): Múltiples módulos, organización por responsabilidad
-- [swift-composable-architecture](https://github.com/pointfreeco/swift-composable-architecture): Organización por feature/responsabilidad
-- [Kingfisher](https://github.com/onevcat/Kingfisher): Por tipo (Cache, Networking, Image, Views)
+### Third-Party Packages
+- [Alamofire](https://github.com/Alamofire/Alamofire): Flat structure, ~20 files at the root of Sources
+- [Vapor](https://github.com/vapor/vapor): Several modules, organized by responsibility
+- [swift-composable-architecture](https://github.com/pointfreeco/swift-composable-architecture): Organized by feature/responsibility
+- [Kingfisher](https://github.com/onevcat/Kingfisher): By type (Cache, Networking, Image, Views)
 
-### Observación Clave
+### Key Observation
 
-> **Los paquetes exitosos priorizan la claridad sobre la estructura rígida.** Alamofire y swift-algorithms usan estructuras planas porque funcionan para su tamaño. Vapor usa múltiples módulos porque su complejidad lo requiere. **Adapta la estructura al tamaño y naturaleza del paquete.**
-
----
-
-## 📝 Resumen Ejecutivo
-
-1. **Estructura raíz**: Siempre incluir `Package.swift`, `README.md`, `LICENSE`, `CHANGELOG.md`
-2. **Paquetes pequeños (< 10 archivos)**: Estructura plana, sin subcarpetas
-3. **Paquetes medianos (10-30 archivos)**: Organizar por tipo (`Protocols/`, `Implementations/`, `Models/`, `Errors/`)
-4. **Paquetes grandes (> 30 archivos)**: Combinar organización por tipo y por funcionalidad
-5. **Tests**: Separar en `Unit/`, `Integration/`, `Helpers/`
-6. **Documentación**: DocC con landing page y artículos de Getting Started
-7. **Recursos**: Siempre en carpeta `Resources/` dentro de `Sources/`
+> **Successful packages put clarity before rigid structure.** Alamofire and swift-algorithms use flat structures because they work at their size. Vapor uses several modules because its complexity requires them. **Fit the structure to the package's size and nature.**
 
 ---
 
-**Regla de oro**: La estructura debe facilitar encontrar código, no complicarlo. Si dudas, empieza plano y refactoriza cuando el paquete crezca.
+## 📝 Executive Summary
+
+1. **Root structure**: Always include `Package.swift`, `README.md`, `LICENSE`, `CHANGELOG.md`
+2. **Small packages (< 10 files)**: Flat structure, no subfolders
+3. **Medium packages (10-30 files)**: Organize by type (`Protocols/`, `Implementations/`, `Models/`, `Errors/`)
+4. **Large packages (> 30 files)**: Combine organization by type and by feature
+5. **Tests**: Split into `Unit/`, `Integration/`, `Helpers/`
+6. **Documentation**: DocC with a landing page and a Getting Started article
+7. **Resources**: Always in a `Resources/` folder inside `Sources/`
+
+---
+
+**Golden rule**: The structure should make code easier to find, not harder. When in doubt, start flat and refactor as the package grows.

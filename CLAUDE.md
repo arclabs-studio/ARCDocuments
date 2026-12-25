@@ -119,7 +119,7 @@ Agents should also leverage these when appropriate:
 
 | Source | When to Use |
 |--------|-------------|
-| **Axiom skills** (`axiom-*`) | Apple-specific patterns, diagnostics, iOS 26+, concurrency profiling |
+| **Axiom skills** (`axiom:axiom-*`) | Apple-specific patterns, diagnostics, iOS 26+, concurrency profiling |
 | **Van der Lee** (`swiftui-expert-skill`, `swift-concurrency`) | SwiftUI deep dives, Swift 6.2 concurrency |
 | **MCP Cupertino** | Official Apple docs, WWDC sessions, Swift Evolution proposals |
 
@@ -135,7 +135,7 @@ Community skills, MCPs, and Claude Code plugins are documented separately:
 ## Current ARC Labs Products
 
 **Swift Packages** (Public, Reusable)
-- ARCDesignSystem, ARCDevTools, ARCFirebase, ARCIntelligence, ARCLogger
+- ARCAuthentication, ARCDesignSystem, ARCDevTools, ARCDistribution, ARCFirebase, ARCIntelligence, ARCLogger
 - ARCMaps, ARCMetrics, ARCNavigation, ARCNetworking, ARCPurchasing, ARCStorage, ARCUIComponents
 
 **Dependency Rule**: Packages never depend on apps. Apps depend on packages.

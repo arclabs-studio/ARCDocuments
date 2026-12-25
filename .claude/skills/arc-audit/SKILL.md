@@ -275,7 +275,7 @@ grep -rn "foregroundStyle(.black)\|foregroundStyle(.white)\|foregroundColor(.bla
 
 ## Domain I: Concurrency
 
-**Reference**: `/arc-swift-architecture` (Concurrency section), `axiom-swift-concurrency`
+**Reference**: `/arc-swift-architecture` (Concurrency section), `axiom:axiom-concurrency`
 
 **Check for**:
 - [ ] `@MainActor @Observable final class` on app-target ViewModels (class-level, not per-method)
@@ -311,7 +311,7 @@ Generate the report in this format:
 **Project**: [Name]
 **Date**: [Date]
 **Scope**: [Full / Directory / File]
-**Nota**: [1-10]
+**Grade**: [1-10]
 
 ## Summary
 
@@ -355,20 +355,20 @@ Suggestions for better standards compliance.
    - **File**: `path/to/file.swift:line`
    - **Suggestion**: [Recommended improvement]
 
-## Criterios de Calificación
+## Grading Criteria
 
-| Nota | Criterio |
-|------|----------|
-| **10** | 0 Critical, 0 Important, cualquier Improvement |
+| Grade | Criterion |
+|-------|-----------|
+| **10** | 0 Critical, 0 Important, any number of Improvements |
 | **9** | 0 Critical, 1-2 Important |
 | **8** | 0 Critical, 3-5 Important |
 | **7** | 0 Critical, 6-8 Important |
 | **6** | 0 Critical, 9-10 Important |
-| **5** | 1 Critical OR 11-14 Important — suspenso |
+| **5** | 1 Critical OR 11-14 Important — fail |
 | **4** | 2 Critical OR 15+ Important |
 | **3** | 3-4 Critical |
 | **2** | 5-6 Critical |
-| **1** | 7+ Critical — proyecto en estado crítico |
+| **1** | 7+ Critical — project in critical state |
 
 ## Recommendations
 
@@ -394,7 +394,7 @@ User says: "/arc-audit"
 1. Discover project structure (Swift Package with 45 source files, 22 test files)
 2. Run all 9 domain audits against Sources/ and Tests/
 3. Find: 0 Critical, 3 Important (missing Sendable on 2 UseCases, 1 missing @MainActor on app ViewModel)
-4. Nota: 8
+4. Grade: 8
 5. Result: Compliance report with specific file:line references and fixes
 
 ### Auditing a single directory
@@ -425,8 +425,8 @@ During the audit, invoke these skills for domain-specific deep dives:
 | Presentation issues | `/arc-presentation-layer` |
 | Testing gaps | `/arc-tdd-patterns` |
 | Code style violations | `/arc-quality-standards` |
-| Concurrency issues | `axiom-swift-concurrency` |
-| Accessibility issues | `axiom-ios-accessibility` |
+| Concurrency issues | `axiom:axiom-concurrency` |
+| Accessibility issues | `axiom:axiom-accessibility` |
 | SwiftUI problems | `swiftui-expert-skill` |
 
 | If you need... | Use |

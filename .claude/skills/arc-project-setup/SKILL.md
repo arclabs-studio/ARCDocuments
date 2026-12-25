@@ -164,6 +164,9 @@ Both project types also get `enforce-gitflow.yml`, `sync-develop.yml`, `release-
 | **ARCNetworking** | Network layer |
 | **ARCIntelligence** | AI/ML integration |
 | **ARCMetrics** | Analytics (MetricKit, TelemetryDeck) |
+| **ARCPurchasing** | In-app purchases and subscriptions (StoreKit 2 or RevenueCat) |
+| **ARCAuthentication** | Backend-agnostic credential provider for Apple and Google sign-in |
+| **ARCDistribution** | App Store Connect API client and metadata automation |
 
 ## Semantic Versioning
 

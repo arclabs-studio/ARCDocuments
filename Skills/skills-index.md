@@ -10,8 +10,8 @@
 |--------|-------|------------|
 | **ARC doctrine** | Binding rules per area, shipped by ARCAgentStack | Binding - read before working in the area; wins on conflict |
 | **ARC Labs** | Architecture, workflow, quality | Prescriptive - MVVM+C, native navigation, Clean Architecture |
-| **Axiom** | iOS APIs, diagnostics, performance | Agnóstico - Apple official patterns, comprehensive coverage |
-| **Van der Lee** | Education, deep dives | Agnóstico - Teaching concepts, best practices |
+| **Axiom** | iOS APIs, diagnostics, performance | Agnostic - Apple official patterns, comprehensive coverage |
+| **Van der Lee** | Education, deep dives | Agnostic - Teaching concepts, best practices |
 
 ---
 
@@ -48,17 +48,17 @@ Behavioral baseline / anti-overengineering → arc-karpathy-guidelines
 Architecture (ARC Labs projects)          → arc-swift-architecture
 Localization & locale switching           → arc-localization ⭐
 SwiftUI general patterns                  → swiftui-expert-skill ⭐
-SwiftUI specific (nav, perf, layout)      → axiom-swiftui-*
+SwiftUI specific (nav, perf, layout)      → axiom:axiom-swiftui
 Swift Concurrency (learning)              → swift-concurrency
-Swift Concurrency (reference, Swift 6.2)  → axiom-swift-concurrency ⭐
+Swift Concurrency (reference, Swift 6.2)  → axiom:axiom-concurrency ⭐
 Testing & TDD methodology                 → arc-tdd-patterns ⭐
-iOS 26 / Liquid Glass                     → swiftui-expert-skill + axiom-liquid-glass
-Apple APIs (specific frameworks)          → axiom-* + MCP Cupertino
+iOS 26 / Liquid Glass                     → swiftui-expert-skill + axiom:axiom-design
+Apple APIs (specific frameworks)          → axiom:axiom-* + MCP Cupertino
 ViewModels (ARC Labs)                     → arc-presentation-layer
-Build failures                            → axiom-ios-build
-Data persistence                          → axiom-ios-data
-Performance profiling                     → axiom-ios-performance
-Accessibility audit                       → axiom-ios-accessibility
+Build failures                            → axiom:axiom-build
+Data persistence                          → axiom:axiom-data
+Performance profiling                     → axiom:axiom-performance
+Accessibility audit                       → axiom:axiom-accessibility
 Project standards audit (ARC Labs)        → arc-audit ⭐
 Pre-merge review                          → arc-final-review
 Notes / Obsidian / second brain           → arc-notes-system
@@ -110,7 +110,7 @@ Use for **learning** and **general guidance** without architecture constraints.
 | `swift-concurrency` | Learning async/await, actors, Sendable, migration |
 
 **Characteristics**:
-- Agnóstico (no architecture imposed)
+- Agnostic (no architecture imposed)
 - Excellent educational content
 - Based on official Apple patterns
 - Regular updates for new iOS versions
@@ -129,33 +129,27 @@ Use for **specific iOS APIs**, **diagnostics**, and **performance**.
 
 | Router | Covers |
 |--------|--------|
-| `axiom-ios-build` | Build failures, environment issues, SPM |
-| `axiom-ios-ui` | SwiftUI patterns, navigation, performance |
-| `axiom-ios-data` | Persistence, Core Data, SwiftData, GRDB |
-| `axiom-ios-concurrency` | Async/await, actors, data races |
-| `axiom-ios-performance` | Profiling, memory, energy |
-| `axiom-ios-accessibility` | VoiceOver, Dynamic Type, WCAG |
-| `axiom-ios-networking` | URLSession, Network.framework |
-| `axiom-ios-integration` | Siri, Shortcuts, App Intents |
-| `axiom-ios-ai` | Foundation Models, on-device AI |
+| `axiom:axiom-build` | Build failures, crash logs, Xcode and environment issues, SPM |
+| `axiom:axiom-swiftui` | SwiftUI views, navigation, layout, debugging, iOS 26 features, view performance |
+| `axiom:axiom-design` | HIG patterns, Liquid Glass, SF Symbols, typography |
+| `axiom:axiom-data` | Persistence: SwiftData, Core Data, GRDB, CloudKit, Codable, migrations |
+| `axiom:axiom-concurrency` | Async/await, actors, `Sendable`, data races |
+| `axiom:axiom-testing` | Swift Testing, XCTest, UI tests, async testing, flaky tests |
+| `axiom:axiom-performance` | Profiling, memory, energy, Instruments |
+| `axiom:axiom-accessibility` | VoiceOver, Dynamic Type, contrast, WCAG |
+| `axiom:axiom-networking` | URLSession, Network.framework |
+| `axiom:axiom-integration` | Siri, Shortcuts, widgets, Live Activities, App Intents |
+| `axiom:axiom-ai` | Foundation Models, on-device AI |
 
-### Specialized Skills (Via Router or Direct)
-
-| Area | Key Skills |
-|------|------------|
-| SwiftUI | `axiom-swiftui-nav`, `axiom-swiftui-performance`, `axiom-swiftui-layout` |
-| iOS 26 | `axiom-liquid-glass`, `axiom-swiftui-26-ref` |
-| Concurrency | `axiom-swift-concurrency`, `axiom-testing-async` |
-| Data | `axiom-swiftdata`, `axiom-core-data`, `axiom-grdb` |
-| Testing | `axiom-swift-testing`, `axiom-ui-testing` |
+The plugin has more routers (for example `axiom:axiom-shipping`, `axiom:axiom-xcode-mcp`). Each router loads its own sub-references, so there is no need to name a specialized skill directly.
 
 **Characteristics**:
-- Exhaustive coverage (128+ skills)
+- Exhaustive coverage (27 routers, 300+ sub-references)
 - WWDC 2025 content included
 - Diagnostic skills for troubleshooting
 - Reference skills for API details
 
-**Tip**: Use router skills first, they'll guide you to the right specialized skill.
+**Tip**: Start with the router for the area; it guides you to the right sub-reference.
 
 ---
 
@@ -209,33 +203,31 @@ Available sources:
 
 ### "My SwiftUI view isn't working"
 1. `swiftui-expert-skill` for general patterns
-2. `axiom-swiftui-debugging` if still stuck
-3. `axiom-swiftui-performance` if it's slow
+2. `axiom:axiom-swiftui` if still stuck or if it's slow (debugging and performance)
 
 ### "I'm getting Swift 6 concurrency errors"
 1. `swift-concurrency` for understanding the error
-2. `axiom-swift-concurrency` for specific fixes
+2. `axiom:axiom-concurrency` for specific fixes
 3. Check build settings (strict concurrency, upcoming features)
 
 ### "I need to implement iOS 26 features"
 1. `swiftui-expert-skill` for Liquid Glass basics
-2. `axiom-liquid-glass` for detailed implementation
-3. `axiom-swiftui-26-ref` for API reference
+2. `axiom:axiom-design` for detailed Liquid Glass implementation
+3. `axiom:axiom-swiftui` for the iOS 26 API reference
 
 ### "I need to set up CI/CD for an iOS app"
 1. `/arc-xcode-cloud` for Xcode Cloud setup (recommended)
 2. `/arc-project-setup` for ARCDevTools integration
-3. `axiom-ios-build` if build is failing in CI
+3. `axiom:axiom-build` if build is failing in CI
 
 ### "My build is failing"
-1. `axiom-ios-build` first (environment diagnostics)
+1. `axiom:axiom-build` first (environment diagnostics)
 2. Check for zombie processes, Derived Data, SPM cache
 3. Then investigate code issues
 
 ### "I need to add Core Data / SwiftData"
-1. `axiom-ios-data` (router) to choose approach
-2. `axiom-swiftdata` or `axiom-core-data` for implementation
-3. `/arc-data-layer` for ARC Labs patterns
+1. `axiom:axiom-data` (router) to choose the approach and load the SwiftData or Core Data reference
+2. `/arc-data-layer` for ARC Labs patterns
 
 ---
 
@@ -264,8 +256,8 @@ See `AGENTS.md` for complete agent documentation.
 
 When multiple skills could apply:
 
-1. **Environment/Build** (axiom-ios-build) - Fix environment before debugging code
-2. **Architecture** (arc-swift-architecture, axiom-ios-ui) - Determine HOW to structure
+1. **Environment/Build** (axiom:axiom-build) - Fix environment before debugging code
+2. **Architecture** (arc-swift-architecture, axiom:axiom-swiftui) - Determine HOW to structure
 3. **Implementation** (specific skills) - Guide specific feature work
 4. **Quality** (arc-quality-standards, arc-tdd-patterns) - Review and test
 
